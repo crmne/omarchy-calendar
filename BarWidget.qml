@@ -138,7 +138,7 @@ BarWidget {
     root.sourcesRevision
     var names = []
     for (var i = 0; i < root.sources.length; i++)
-      if (root.sources[i].enabled && !root.sources[i].missing) names.push(root.sources[i].name)
+      if (root.sources[i].enabled && !root.sources[i].missing && !root.sources[i].quiet) names.push(root.sources[i].name)
     return names.length > 0 ? names.join(", ") : heySource.name
   }
   readonly property var capabilities: {
@@ -272,8 +272,9 @@ BarWidget {
       all = all.concat(source.mergedEvents())
       if (source.ready) lists.push({ name: source.name, calendars: source.calendars })
     }
-    // A source with nothing set up (no feeds) has nothing to say, and HEY,
-    // on by default, says its CLI is missing only when nothing else answers.
+    // A source with nothing set up (no feeds, Google with no gws sign-in on
+    // this machine) has nothing to say, and HEY, on by default, says its CLI
+    // is missing only when nothing else answers.
     var speaking = []
     for (var k = 0; k < root.sources.length; k++) {
       var s = root.sources[k]

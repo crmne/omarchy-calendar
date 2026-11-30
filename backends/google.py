@@ -18,7 +18,10 @@ and, for reading, the Mondays of the weeks wanted.
   google.py write < request    {"ok": true, "message": ...}
 
 Every failure prints {"ok": false, "error": ...} with a sentence for the
-panel, and never Google's response, a token or an event's text.
+panel, and never Google's response, a token or an event's text. On a
+machine where gws is not installed or was never signed in, the probe's
+answer also says "quiet": true, so a shell.json shared with a machine that
+reads Google can switch Google on everywhere without an error elsewhere.
 
 The first version of this backend was written by David Paluy (PR #2).
 """
@@ -46,9 +49,11 @@ SIGN_IN = "Run `gws auth login -s calendar` to sign in to Google."
 
 
 class Failure(Exception):
-    def __init__(self, message, missing=False):
+    def __init__(self, message, missing=False, quiet=False):
         super().__init__(message)
         self.missing = missing
+        # Nothing is set up for Google on this machine: not an error.
+        self.quiet = quiet
 
 
 def local_test_url(name, default):
@@ -96,7 +101,7 @@ def credentials():
                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15, check=False)
         except FileNotFoundError:
             raise Failure("gws, the Google Workspace CLI, is not installed. Install googleworkspace-cli and run "
-                          "`gws auth login -s calendar`.", missing=True) from None
+                          "`gws auth login -s calendar`.", missing=True, quiet=True) from None
         except subprocess.TimeoutExpired:
             raise Failure("gws did not hand over its Google sign-in. Is the keyring unlocked?") from None
         if result.returncode == 0:
@@ -109,8 +114,15 @@ def credentials():
         found = read_json_file(os.path.join(gws_config_dir(), "credentials.json"))
     if not isinstance(found, dict) or not all(isinstance(found.get(k), str) and found.get(k)
                                               for k in ("client_id", "client_secret", "refresh_token")):
-        raise Failure("gws is not signed in to Google. " + SIGN_IN)
+        raise Failure("gws is not signed in to Google. " + SIGN_IN, quiet=not named and not signed_in_before())
     return found
+
+
+def signed_in_before():
+    """Whether gws has kept a sign-in here, which a locked keyring or a
+    damaged file can still keep from being read: that is worth saying."""
+    folder = gws_config_dir()
+    return any(os.path.exists(os.path.join(folder, name)) for name in ("credentials.enc", "credentials.json"))
 
 
 def access_token():
@@ -668,7 +680,7 @@ def main(argv):
         if action == "weeks":
             emit([{"week": key, "error": True} for key in keys] + [{"ok": False, "error": str(error)}])
         else:
-            emit([{"ok": False, "error": str(error), "missing": error.missing}])
+            emit([{"ok": False, "error": str(error), "missing": error.missing, "quiet": error.quiet}])
         return 1
     except (KeyError, TypeError, ValueError, AttributeError):
         # Never a traceback: it could carry an event's text.

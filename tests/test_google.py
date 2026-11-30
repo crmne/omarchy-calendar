@@ -6,8 +6,10 @@ tests/run in several zones.
 import datetime as dt
 import importlib.util
 import io
+import json
 import os
 import sys
+import tempfile
 import unittest
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -215,6 +217,52 @@ class Failures(unittest.TestCase):
         self.assertIn("Calendar access", google.failure(Error(403, b'{"error":{"errors":[{"reason":"insufficientPermissions"}]}}')))
         self.assertIn("slow down", google.failure(Error(429, b"secret event text")))
         self.assertNotIn("secret", google.failure(Error(400, b'{"error":{"message":"secret event text"}}')))
+
+    def probe_without_google(self, config_dir, gws):
+        saved = {k: os.environ.get(k) for k in ("GOOGLE_WORKSPACE_CLI_CONFIG_DIR", "GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE", "PATH")}
+        os.environ["GOOGLE_WORKSPACE_CLI_CONFIG_DIR"] = config_dir
+        os.environ.pop("GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE", None)
+        os.environ["PATH"] = gws
+        out = io.StringIO()
+        real = sys.stdout
+        sys.stdout = out
+        try:
+            code = google.main(["google.py", "probe"])
+        finally:
+            sys.stdout = real
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+        self.assertEqual(code, 1)
+        return json.loads(out.getvalue())
+
+    def test_a_machine_without_google_set_up_stays_quiet(self):
+        with tempfile.TemporaryDirectory() as home:
+            config = os.path.join(home, "gws")
+            os.mkdir(config)
+            # gws not installed at all.
+            answer = self.probe_without_google(config, os.path.join(home, "nowhere"))
+            self.assertTrue(answer["quiet"])
+            self.assertTrue(answer["missing"])
+            # gws installed, with an OAuth client but never signed in.
+            bin_dir = os.path.join(home, "bin")
+            os.mkdir(bin_dir)
+            with open(os.path.join(bin_dir, "gws"), "w") as handle:
+                handle.write("#!/bin/sh\nexit 1\n")
+            os.chmod(os.path.join(bin_dir, "gws"), 0o755)
+            with open(os.path.join(config, "client_secret.json"), "w") as handle:
+                handle.write("{}")
+            answer = self.probe_without_google(config, bin_dir)
+            self.assertTrue(answer["quiet"])
+            self.assertFalse(answer["missing"])
+            self.assertIn("gws auth login", answer["error"])
+            # A sign-in that is there but cannot be read (a locked keyring) is worth saying.
+            with open(os.path.join(config, "credentials.enc"), "w") as handle:
+                handle.write("x")
+            answer = self.probe_without_google(config, bin_dir)
+            self.assertFalse(answer["quiet"])
 
     def test_test_servers_are_only_ever_on_this_machine(self):
         os.environ["OMACAL_X"] = "https://evil.example.com"
