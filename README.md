@@ -145,7 +145,10 @@ gws auth login -s calendar
 
 Then turn on **Google Calendar** in the settings. It reads every calendar
 switched on in Google Calendar's own list, as the account gws is signed in
-to, and shows that account under the switch.
+to, and shows that account under the switch. On a machine where gws is not
+installed or was never signed in, Google stays silent: the switch says how to
+set it up, and the panel and bar show no error. So a `shell.json` shared
+between machines can turn Google on for all of them.
 
 - New events go on any Google calendar you can write to, with a reminder
   from the form and no invitations sent.
@@ -326,7 +329,7 @@ at once, so it can be edited there too, or set from a terminal with
 | --- | --- | --- |
 | `barEvent` | `soon` | `soon`: name an event in the bar from its earliest reminder until it ends. `name`: the same, but only the title. `time`: the same, but only when (`in 12m`). `next`: always name today's next event. `off`: the glyph only. |
 | `heyEnabled` | `true` | Read HEY. |
-| `googleEnabled` | `false` | Read and write Google Calendar through gws. |
+| `googleEnabled` | `false` | Read and write Google Calendar through gws. Silent on a machine where gws is not set up. |
 | `feedsEnabled` | `true` | Read the calendar feeds, when there are any. |
 | `notifications` | `true` | Show event reminders as notifications. |
 | `quickAddShortcut` | `ALT + SHIFT + SPACE` | Opens the quick-add card. Empty turns it off. |

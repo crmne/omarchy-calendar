@@ -45,14 +45,17 @@ function probeCommand(context) {
   return helper(context, "probe")
 }
 
-// { mode, version, account, error, missing }: "api" once Google answered
-// as the account gws is signed in to.
+// { mode, version, account, error, missing, quiet }: "api" once Google
+// answered as the account gws is signed in to. quiet: gws is not installed
+// or was never signed in on this machine, so switching Google on in a
+// shell.json shared with another machine is no error here.
 function probe(output) {
   var answer = parseAnswer(output)
   if (answer && answer.ok === true)
     return { mode: "api", version: "", account: String(answer.account || "").substr(0, 256), error: "" }
   if (answer && answer.error)
-    return { mode: "", version: "", account: "", missing: answer.missing === true, error: String(answer.error).substr(0, 300) }
+    return { mode: "", version: "", account: "", missing: answer.missing === true, quiet: answer.quiet === true,
+      error: String(answer.error).substr(0, 300) }
   return { mode: "", version: "", account: "", error: "Google Calendar could not start. Is /usr/bin/python3 there?" }
 }
 
