@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "KeyEdit.js" as Edit
 
@@ -31,8 +32,8 @@ Item {
   // A character typed or pasted has to match this, when it is set.
   property var allowed: null
   property int maximumLength: Edit.maximumLength
-  property color foreground: Color.foreground
-  property color accent: Color.accent
+  property color foreground: Commons.Color.foreground
+  property color accent: Commons.Color.accent
   property bool hasCursor: false
   property real horizontalPadding: Style.spacing.controlPaddingX
   property real verticalPadding: Style.spacing.inputPaddingY

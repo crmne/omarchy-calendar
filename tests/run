@@ -5,6 +5,8 @@
 # system Python, as Calendar for Omarchy runs them.
 set -e
 cd "$(dirname "$0")"
+node qml-colors.test.js
+
 for tz in UTC America/Los_Angeles Europe/Berlin Asia/Tokyo Pacific/Kiritimati; do
   TZ=$tz node calendar.test.js
   TZ=$tz node hey-api.test.js

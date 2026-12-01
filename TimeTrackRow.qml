@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Calendar.js" as Cal
 
@@ -18,7 +19,7 @@ Item {
   property bool hour24: true
   property bool renaming: false
   property bool busy: false
-  property color foreground: Color.foreground
+  property color foreground: Commons.Color.foreground
   property string fontFamily: Style.font.family
 
   signal renameRequested(string name)
@@ -135,7 +136,7 @@ Item {
       visible: !root.renaming && (rowMouse.containsMouse || deleteMouse.containsMouse)
       anchors.verticalCenter: parent.verticalCenter
       text: "󰆴"
-      color: deleteMouse.containsMouse ? Color.urgent : Qt.darker(root.foreground, 1.6)
+      color: deleteMouse.containsMouse ? Commons.Color.urgent : Qt.darker(root.foreground, 1.6)
       font.family: root.fontFamily
       font.pixelSize: Style.font.bodySmall
 
@@ -204,7 +205,7 @@ Item {
       enabled: !root.busy
       bordered: true
       foreground: root.foreground
-      accent: Color.urgent
+      accent: Commons.Color.urgent
       fontFamily: root.fontFamily
       fontSize: Style.font.bodySmall
       verticalPadding: Style.space(2)

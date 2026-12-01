@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 import "Calendar.js" as Cal
@@ -276,7 +277,7 @@ Panel {
 
   // Guarded so the widget renders before the bar is injected (the bar-widget
   // contract instantiates it bare).
-  readonly property color contentForeground: bar ? bar.foreground : Color.foreground
+  readonly property color contentForeground: bar ? bar.foreground : Commons.Color.foreground
   readonly property string contentFontFamily: bar ? bar.fontFamily : Style.font.family
 
   readonly property int cellWidth: Style.space(52)
@@ -521,7 +522,7 @@ Panel {
                 anchors.baseline: heroDate.baseline
                 text: "󰃭"
                 color: heroMouse.containsMouse
-                  ? Style.hoverStateColor(root.contentForeground, Color.accent)
+                  ? Style.hoverStateColor(root.contentForeground, Commons.Color.accent)
                   : root.contentForeground
                 font.family: root.contentFontFamily
                 // Decorative, and deliberately outside the Style.font.*
@@ -536,7 +537,7 @@ Panel {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Qt.formatDate(root.today, "MMMM d")
                 color: heroMouse.containsMouse
-                  ? Style.hoverStateColor(root.contentForeground, Color.accent)
+                  ? Style.hoverStateColor(root.contentForeground, Commons.Color.accent)
                   : root.contentForeground
                 font.family: root.contentFontFamily
                 font.pixelSize: 52
@@ -676,7 +677,7 @@ Panel {
                   width: Math.round(parent.width * root.yearDone)
                   height: parent.height
                   radius: parent.radius
-                  color: Style.selectedStateColor(root.contentForeground, Color.accent)
+                  color: Style.selectedStateColor(root.contentForeground, Commons.Color.accent)
 
                   Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                 }
@@ -734,7 +735,7 @@ Panel {
                   width: Math.round(parent.width * root.lifeDone)
                   height: parent.height
                   radius: parent.radius
-                  color: Style.selectedStateColor(root.contentForeground, Color.accent)
+                  color: Style.selectedStateColor(root.contentForeground, Commons.Color.accent)
 
                   Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                 }
@@ -796,14 +797,14 @@ Panel {
                   height: Style.space(16)
                   radius: Style.cornerRadius
                   color: weekStartMouse.containsMouse
-                    ? Style.hoverFillFor(root.contentForeground, Color.accent)
+                    ? Style.hoverFillFor(root.contentForeground, Commons.Color.accent)
                     : "transparent"
 
                   Text {
                     anchors.centerIn: parent
                     text: "W"
                     color: weekStartMouse.containsMouse
-                      ? Style.hoverStateColor(root.contentForeground, Color.accent)
+                      ? Style.hoverStateColor(root.contentForeground, Commons.Color.accent)
                       : Qt.darker(root.contentForeground, 1.9)
                     font.family: root.contentFontFamily
                     font.pixelSize: Style.font.caption
@@ -891,8 +892,8 @@ Panel {
                       // The selected day takes a soft fill. Today is marked on
                       // its number instead (below), so the two never compete.
                       color: selected
-                        ? Style.selectionFillFor(root.contentForeground, Color.accent)
-                        : (cellMouse.containsMouse ? Style.hoverFillFor(root.contentForeground, Color.accent) : "transparent")
+                        ? Style.selectionFillFor(root.contentForeground, Commons.Color.accent)
+                        : (cellMouse.containsMouse ? Style.hoverFillFor(root.contentForeground, Commons.Color.accent) : "transparent")
 
                       // Today, the way HEY marks it: the number on HEY's warm
                       // orange, the same as the day view's heading.
@@ -945,7 +946,7 @@ Panel {
                             radius: Math.max(3, Math.round(height / 3.5))
                             color: modelData.overflow
                               ? Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.28)
-                              : Cal.calendarColor(modelData.color, Color.accent)
+                              : Cal.calendarColor(modelData.color, Commons.Color.accent)
 
                             Text {
                               id: chipText
@@ -1254,7 +1255,7 @@ Panel {
                     return root.selectedIsToday ? "Nothing on today." : "Nothing on this day."
                   }
                   color: root.hostWidget && root.hostWidget.lastError !== ""
-                    ? Color.urgent
+                    ? Commons.Color.urgent
                     : Qt.darker(root.contentForeground, 1.6)
                   font.family: root.contentFontFamily
                   font.pixelSize: Style.font.bodySmall
@@ -1266,7 +1267,7 @@ Panel {
                   textFormat: Text.PlainText
                   wrapMode: Text.Wrap
                   text: root.hostWidget ? root.hostWidget.writeError : ""
-                  color: Color.urgent
+                  color: Commons.Color.urgent
                   font.family: root.contentFontFamily
                   font.pixelSize: Style.font.bodySmall
                 }
@@ -1327,7 +1328,7 @@ Panel {
                   anchors.left: parent.left
                   anchors.verticalCenter: parent.verticalCenter
                   text: "󱎫"
-                  color: parent.track ? Color.urgent : Qt.darker(root.contentForeground, 1.6)
+                  color: parent.track ? Commons.Color.urgent : Qt.darker(root.contentForeground, 1.6)
                   font.family: root.contentFontFamily
                   font.pixelSize: Style.font.icon
                 }

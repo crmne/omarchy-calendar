@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Calendar.js" as Cal
 
@@ -19,8 +20,8 @@ Item {
   property string dayKey: ""
   property bool hour24: true
   property real nowMs: Date.now()
-  property color foreground: Color.foreground
-  property color accent: Color.accent
+  property color foreground: Commons.Color.foreground
+  property color accent: Commons.Color.accent
   property string fontFamily: Style.font.family
   property bool busy: false
 
@@ -64,7 +65,7 @@ Item {
     // The event under way gets a ring in the theme's attention color, the
     // one mark here that is not HEY's own.
     border.width: root.current ? 2 : 0
-    border.color: Color.urgent
+    border.color: Commons.Color.urgent
 
     Rectangle {
       anchors.fill: parent
@@ -226,7 +227,7 @@ Item {
     anchors.rightMargin: Style.space(10)
     anchors.verticalCenter: parent.verticalCenter
     text: "󰆴"
-    color: deleteMouse.containsMouse ? Color.urgent : Qt.rgba(0.106, 0.149, 0.196, 0.6)
+    color: deleteMouse.containsMouse ? Commons.Color.urgent : Qt.rgba(0.106, 0.149, 0.196, 0.6)
     font.family: root.fontFamily
     font.pixelSize: Style.font.icon
 
@@ -283,7 +284,7 @@ Item {
       enabled: !root.busy
       bordered: true
       foreground: root.ink
-      accent: Color.urgent
+      accent: Commons.Color.urgent
       fontFamily: root.fontFamily
       onClicked: root.deleteRequested()
     }

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Calendar.js" as Cal
 import "Places.js" as Places
@@ -18,7 +19,7 @@ FocusScope {
 
   property var panel: null
   property var host: null
-  property color foreground: Color.foreground
+  property color foreground: Commons.Color.foreground
   property string fontFamily: Style.font.family
 
   signal closed()
@@ -340,7 +341,7 @@ FocusScope {
           width: feedName.implicitWidth + Style.space(20)
           height: feedName.implicitHeight + Style.space(8)
           radius: height / 2
-          color: Cal.calendarColor(modelData.color, Color.accent)
+          color: Cal.calendarColor(modelData.color, Commons.Color.accent)
 
           Text {
             id: feedName
@@ -424,7 +425,7 @@ FocusScope {
           : "Any calendar published as an .ics address, read only: a Google calendar's secret address in iCal format, "
             + "an iCloud or Outlook published calendar, holidays. The address works like a password, so it is kept in "
             + "~/.config/omacal/feeds.json, readable only by you.")
-      color: root.feedError !== "" ? Color.urgent : Qt.darker(root.foreground, 1.8)
+      color: root.feedError !== "" ? Commons.Color.urgent : Qt.darker(root.foreground, 1.8)
     }
 
     // ---- Bar
@@ -578,7 +579,7 @@ FocusScope {
           ? "Places come from Google, which sees what you type in Where?."
           : "Places come from OpenStreetMap, through Komoot's free Photon server, which sees what you type in Where?. "
             + "A Google Maps key with the Places API (New) turned on gives Google's, as in HEY.")
-      color: root.keyError !== "" ? Color.urgent : Qt.darker(root.foreground, 1.8)
+      color: root.keyError !== "" ? Commons.Color.urgent : Qt.darker(root.foreground, 1.8)
     }
 
     // ---- Calendars
@@ -628,7 +629,7 @@ FocusScope {
             width: heading ? calendarFlow.width : pillRow.implicitWidth + Style.space(20)
             height: heading ? headingText.implicitHeight + Style.space(2) : pillRow.implicitHeight + Style.space(8)
             radius: heading ? 0 : height / 2
-            color: heading || !shown ? "transparent" : Cal.calendarColor(modelData.color, Color.accent)
+            color: heading || !shown ? "transparent" : Cal.calendarColor(modelData.color, Commons.Color.accent)
             border.width: heading ? 0 : shown ? (cursor ? 2 : 0) : (cursor ? 2 : 1)
             border.color: cursor ? root.foreground : Qt.darker(root.foreground, 1.8)
 

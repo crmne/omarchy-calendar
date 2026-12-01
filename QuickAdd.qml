@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.Commons
+import qs.Commons as Commons
 import "Calendar.js" as Cal
 import "backends/Hey.js" as Hey
 import "backends/Google.js" as Google
@@ -188,8 +189,8 @@ Item {
       anchors.centerIn: parent
       width: Math.min(Style.space(480), window.width - Style.space(32))
       height: Math.min(form.implicitHeight + Style.space(36), window.height - Style.space(32))
-      color: Color.popups.background
-      border.color: Color.popups.border
+      color: Commons.Color.popups.background
+      border.color: Commons.Color.popups.border
       border.width: 1
       radius: Style.cornerRadius
 
@@ -206,7 +207,7 @@ Item {
         placeSuggestions: { var entry = root.widgetEntry(); return !entry || Cal.settingOn(entry.placeSuggestions, true) }
         busy: root.busy
         error: root.error
-        foreground: Color.popups.text
+        foreground: Commons.Color.popups.text
         onSubmitted: function(values) { root.submit(values) }
         onCanceled: root.dismiss()
       }

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Calendar.js" as Cal
 
@@ -60,8 +61,8 @@ Item {
   // own complaint about what was typed, and wins while it stands.
   property string error: ""
   property string localError: ""
-  property color foreground: Color.foreground
-  property color accent: Color.accent
+  property color foreground: Commons.Color.foreground
+  property color accent: Commons.Color.accent
   property string fontFamily: Style.font.family
 
   signal submitted(var form)
@@ -526,7 +527,7 @@ Item {
         width: parent.width
         textFormat: Text.PlainText
         text: root.dayProblem !== "" ? root.dayProblem : root.dayLabel
-        color: root.dayProblem !== "" ? Color.urgent : Qt.darker(root.foreground, 1.4)
+        color: root.dayProblem !== "" ? Commons.Color.urgent : Qt.darker(root.foreground, 1.4)
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
         elide: Text.ElideRight
@@ -852,7 +853,7 @@ Item {
         horizontalAlignment: places.error !== "" ? Text.AlignLeft : Text.AlignRight
         text: places.error !== "" ? places.error
           : (places.provider === "google" ? "Google Maps" : "© OpenStreetMap contributors")
-        color: places.error !== "" ? Color.urgent : Qt.darker(root.foreground, 1.9)
+        color: places.error !== "" ? Commons.Color.urgent : Qt.darker(root.foreground, 1.9)
         font.family: root.fontFamily
         font.pixelSize: Style.font.caption
         wrapMode: Text.Wrap
@@ -942,7 +943,7 @@ Item {
         anchors.rightMargin: Style.space(10)
         anchors.verticalCenter: parent.verticalCenter
         text: root.busy ? (root.editing ? "Saving…" : "Adding…") : (root.localError !== "" ? root.localError : root.error)
-        color: root.busy ? Qt.darker(root.foreground, 1.4) : Color.urgent
+        color: root.busy ? Qt.darker(root.foreground, 1.4) : Commons.Color.urgent
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
         wrapMode: Text.Wrap

@@ -11,6 +11,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "plugin" as Plugin
 import "plugin/Calendar.js" as Cal
@@ -141,8 +142,8 @@ ShellRoot {
     property int barSize: 40
     property var activePopout: null
     property var clickTargets: []
-    property color barForeground: Color.foreground
-    property color foreground: Color.foreground
+    property color barForeground: Commons.Color.foreground
+    property color foreground: Commons.Color.foreground
     property string fontFamily: Style.font.family
     property var shell: QtObject { function updateEntryInline(id, entry) { return true } }
     function requestPopout(key) { activePopout = key }
@@ -246,8 +247,8 @@ ShellRoot {
       id: card
       width: Style.space(480)
       height: form.implicitHeight + Style.space(36)
-      color: Color.popups.background
-      border.color: Color.popups.border
+      color: Commons.Color.popups.background
+      border.color: Commons.Color.popups.border
       border.width: 1
       radius: Style.cornerRadius
 
@@ -258,7 +259,7 @@ ShellRoot {
         todayKey: shell.todayKey
         calendars: shell.sampleWritable
         defaultCalendarKey: "hey:1"
-        foreground: Color.popups.text
+        foreground: Commons.Color.popups.text
         // A fixed zone list, so the render does not depend on this machine's.
         loadZones: false
         localZone: "Europe/Berlin"
@@ -285,7 +286,7 @@ ShellRoot {
       id: labelBox
       width: labelButton.implicitWidth + 48
       height: 40
-      color: Color.background
+      color: Commons.Color.background
 
       WidgetButton {
         id: labelButton
