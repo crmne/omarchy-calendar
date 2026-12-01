@@ -661,7 +661,7 @@ FocusScope {
 
               Text {
                 textFormat: Text.PlainText
-                text: pill.modelData.name
+                text: pill.heading ? "" : pill.modelData.name
                 color: pill.shown ? Cal.calendarInk : Qt.darker(root.foreground, 1.6)
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.bodySmall
