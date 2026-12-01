@@ -1,5 +1,5 @@
 // Checks LabelWeight against the WidgetButton of the installed Omarchy shell.
-// tests/run lays this out like tools/render-screenshots does, with Omarchy's
+// tests/run lays this out like tools/render-preview.py does, with Omarchy's
 // Commons and Ui beside it and the repository as "plugin".
 import QtQuick
 import Quickshell

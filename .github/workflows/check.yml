@@ -29,4 +29,5 @@ jobs:
       - name: Check whitespace and shell scripts
         run: |
           git diff-tree --check --root HEAD
-          bash -n tests/run tools/render-screenshots
+          bash -n tests/run
+          python3 -m py_compile tools/render-preview.py

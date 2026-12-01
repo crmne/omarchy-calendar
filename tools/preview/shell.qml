@@ -1,12 +1,24 @@
 //@ pragma OmarchyLoadPatch
-// Renders Calendar for Omarchy's real panel, quick-add form and settings with a made-up
-// calendar, for the README and release screenshots. No backend runs: a
-// stand-in host serves fictional events, so no account is read and nothing
-// is written. Run through tools/render-screenshots.
+// Renders Calendar for Omarchy on a made-up desktop for the README and
+// marketplace images. No calendar service runs: the bar widget has every
+// source switched off and is handed a fictional calendar, and the panel's
+// host is a stand-in serving the same calendar, so no account is read and
+// nothing is written. The desktop is a full-screen layer holding the
+// theme's wallpaper and a stand-in for the Omarchy bar, with the real
+// widget in the clock's place; the real panel opens beneath it as it does
+// on a real bar. Run through tools/render-preview.py, which sets the device
+// scale and a stock theme.
 //
-// The pragma loads the plugin as Omarchy's shell does. Without it, Qt 6.12's
-// own Color type wins over Omarchy's palette (qs.Commons' Color) in files that
-// import both, and every color read from it comes out black.
+// OMACAL_PREVIEW_SHOTS lists the shots, in order:
+//   desktop     the desktop and, separately, the panel open on today
+//   panel       the panel's card on today
+//   settings    the panel's card showing the settings
+//   edit        the panel's card with an event open for editing
+//   quick-add   the quick-add card, filled in
+// OMACAL_PREVIEW_NOW=YYYY-MM-DDTHH:MM is the moment shown (the launch video
+// used 10:40 on the day); the calendar is laid out around it.
+//
+// The pragma loads the plugin as Omarchy's shell does.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -20,13 +32,12 @@ ShellRoot {
   id: shell
 
   readonly property string outDir: Quickshell.env("OMACAL_PREVIEW_OUT")
-  // OMACAL_PREVIEW_TIME=HH:MM renders today at that time (the launch video
-  // uses 10:40); otherwise it is rendered at the current time.
+  readonly property string wallpaper: Quickshell.env("OMACAL_PREVIEW_WALLPAPER") || ""
+  readonly property var shots: String(Quickshell.env("OMACAL_PREVIEW_SHOTS") || "desktop").split(",")
   readonly property date now: {
-    var d = new Date()
-    var at = /^(\d{1,2}):(\d{2})$/.exec(Quickshell.env("OMACAL_PREVIEW_TIME") || "")
-    if (at) d.setHours(parseInt(at[1], 10), parseInt(at[2], 10), 0, 0)
-    return d
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{1,2}):(\d{2})$/.exec(Quickshell.env("OMACAL_PREVIEW_NOW") || "")
+    if (!m) return new Date(2026, 10, 19, 10, 48)
+    return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10), parseInt(m[4], 10), parseInt(m[5], 10))
   }
   readonly property string todayKey: Cal.keyForDate(now)
 
@@ -86,13 +97,13 @@ ShellRoot {
     timed(30, "Design review: settings", "Work", "blue", 11, 11, 0, 60),
     timed(31, "Team standup", "Work", "blue", -10, 9, 30, 15),
     timed(32, "Pottery class", "Hobbies", "purple", -12, 18, 0, 120),
-    allDay(33, "Berlin half marathon", "Health", "green", -13),
+    allDay(33, "Half marathon", "Health", "green", -13),
     timed(34, "Brunch with the Kims", "Friends", "gold", -14, 11, 0, 120),
     timed(35, "Sprint demo", "Work", "blue", -17, 16, 0, 60),
     timed(36, "Parents' anniversary dinner", "Family", "red", -19, 19, 0, 150),
     timed(37, "Yoga", "Health", "green", -20, 8, 0, 60),
     timed(38, "Team offsite", "Work", "blue", -22, 9, 0, 480),
-    timed(39, "Picnic at Tempelhof", "Friends", "gold", -23, 13, 0, 180),
+    timed(39, "Picnic in the park", "Friends", "gold", -23, 13, 0, 180),
     timed(40, "Car service", "Personal", "brown", -25, 8, 30, 60),
     timed(41, "Climbing", "Health", "green", -26, 18, 30, 120),
     timed(42, "Team standup", "Work", "blue", -24, 9, 30, 15)
@@ -102,7 +113,7 @@ ShellRoot {
     timed("g2", "Hiring panel", "Team", "#9fe1e7", 1, 11, 0, 60, { calendar_id: "team@example.com" }),
     timed("g3", "Roadmap sync", "Team", "#9fe1e7", 7, 15, 0, 45, { calendar_id: "team@example.com" })
   ], "google")).concat(Cal.normalizeEvents([
-    allDay("h1", "Reformation Day", "Holidays", "orange", 15)
+    allDay("h1", "Founders' Day", "Holidays", "orange", 15)
   ], "feeds"))
 
   function sampleCalendarsOf(source, list) {
@@ -130,22 +141,30 @@ ShellRoot {
   readonly property var sampleFeeds: [{ id: "f0123456789abcdef", name: "Holidays", color: "orange", host: "calendar.example.com" }]
 
   readonly property var sampleTracks: Cal.parseTimeTracks(JSON.stringify([
-    // One track, so the busy sample day still fits the panel on a
-    // 1080p-sized screen at Omarchy's default font size.
     { id: 1, name: "Writing", named: true, starts_at: at(0, 8, 0), ends_at: at(0, 9, 10) }
   ]))
 
-  // ---- Stand-ins for the bar and for BarWidget's calendar state.
+  // ---- Stand-in for the bar the widget sits in.
   QtObject {
     id: fakeBar
     property string position: "top"
-    property int barSize: 40
+    property bool vertical: false
+    property int barSize: Style.bar.sizeHorizontal
     property var activePopout: null
     property var clickTargets: []
     property color barForeground: Commons.Color.foreground
     property color foreground: Commons.Color.foreground
+    property color background: Commons.Color.background
+    property color urgent: Commons.Color.urgent
+    property bool foregroundAnimationEnabled: false
+    property bool transparent: false
     property string fontFamily: Style.font.family
-    property var shell: QtObject { function updateEntryInline(id, entry) { return true } }
+    property var shell: QtObject {
+      property var barConfig: null
+      property var pluginRegistry: null
+      function updateEntryInline(id, entry) { return true }
+    }
+    function run(command) {}
     function requestPopout(key) { activePopout = key }
     function releasePopout(key) { if (activePopout === key) activePopout = null }
     function targetBelongsToWindow(target, window) { return false }
@@ -153,9 +172,11 @@ ShellRoot {
     function setCenterHoverRevealSuppressed(value) {}
   }
 
+  // ---- Stand-in for BarWidget as the panel's host: its calendar state,
+  //      with every service answering and nothing behind them.
   QtObject {
     id: host
-    property var settings: ({ id: "crmne.omacal", barEvent: "soon", googleEnabled: true })
+    property var settings: ({ id: "crmne.omacal", barEvent: "soon", googleEnabled: true, timeFormat: "24" })
     property date displayDate: shell.now
     property bool hour24: true
     property var events: shell.sampleEvents
@@ -203,29 +224,91 @@ ShellRoot {
     function deleteTimeTrack(id) {}
   }
 
-  // A bar-shaped strip across the top of the screen, holding the anchor the
-  // panel opens under. Layer-shell, so nothing on the desktop is retiled.
+  // A glyph in the bar, drawn the way Omarchy's status icons are.
+  component BarGlyph: Text {
+    property bool dim: false
+    width: Style.bar.iconSlot
+    height: fakeBar.barSize
+    horizontalAlignment: Text.AlignHCenter
+    verticalAlignment: Text.AlignVCenter
+    color: Commons.Color.foreground
+    opacity: dim ? 0.5 : 1
+    font.family: Style.font.family
+    font.pixelSize: Style.bar.iconFont
+  }
+
+  // The desktop: the theme's wallpaper under a bar laid out like Omarchy's
+  // default one, with the calendar in the clock's place in the middle. A
+  // layer-shell surface that never takes the keyboard, so nothing on the
+  // real desktop is retiled or loses focus.
   PanelWindow {
-    id: strip
-    anchors { top: true; left: true; right: true }
-    implicitHeight: fakeBar.barSize
+    id: desktop
+    anchors { top: true; left: true; right: true; bottom: true }
     exclusionMode: ExclusionMode.Ignore
-    color: "transparent"
+    color: Commons.Color.background
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "omacal-preview"
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     Item {
-      id: anchor
-      anchors.centerIn: parent
-      width: 200
-      height: parent.height
+      id: desktopContent
+      anchors.fill: parent
+
+      Image {
+        anchors.fill: parent
+        source: shell.wallpaper ? "file://" + shell.wallpaper : ""
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: false
+        smooth: true
+        mipmap: true
+      }
+
+      Rectangle {
+        id: barStrip
+        anchors { top: parent.top; left: parent.left; right: parent.right }
+        height: fakeBar.barSize
+        color: Commons.Color.background
+
+        Row {
+          anchors { left: parent.left; leftMargin: Style.space(4); verticalCenter: parent.verticalCenter }
+          BarGlyph { text: ""; font.family: "omarchy" }
+          Repeater {
+            model: 5
+            BarGlyph {
+              required property int index
+              width: Style.space(20)
+              text: index === 0 ? "󱓻" : String(index + 1)
+              dim: index > 2
+            }
+          }
+        }
+
+        // The real widget, with every calendar service switched off: no
+        // account is read, and the fictional calendar is handed to it below.
+        Plugin.BarWidget {
+          id: widget
+          anchors.centerIn: parent
+          height: parent.height
+          bar: fakeBar
+          settings: ({ id: "crmne.omacal", barEvent: "soon", timeFormat: "24", notifications: false,
+            heyEnabled: false, googleEnabled: false, feedsEnabled: false, liveSync: false })
+        }
+
+        Row {
+          anchors { right: parent.right; rightMargin: Style.space(4); top: parent.top; bottom: parent.bottom }
+          BarGlyph { text: "󰂯" }
+          BarGlyph { text: "󰕾" }
+          BarGlyph { text: "󰈀" }
+          BarGlyph { text: "" }
+        }
+      }
     }
   }
 
   Plugin.Panel {
     id: panel
     bar: fakeBar
-    anchorItem: anchor
+    anchorItem: widget
     hostWidget: host
     settings: host.settings
   }
@@ -242,6 +325,7 @@ ShellRoot {
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "omacal-preview-card"
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     Rectangle {
       id: card
@@ -268,37 +352,6 @@ ShellRoot {
     }
   }
 
-  // The clock label as the bar shows it with an event close, in the bar's
-  // own button.
-  PanelWindow {
-    id: labelWindow
-    visible: false
-    anchors { top: true; left: true }
-    margins { top: 20; left: 80 }
-    implicitWidth: labelBox.width
-    implicitHeight: labelBox.height
-    exclusionMode: ExclusionMode.Ignore
-    color: "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "omacal-preview-label"
-
-    Rectangle {
-      id: labelBox
-      width: labelButton.implicitWidth + 48
-      height: 40
-      color: Commons.Color.background
-
-      WidgetButton {
-        id: labelButton
-        anchors.centerIn: parent
-        bar: fakeBar
-        text: "󰃭 Design review: onboarding · in 12m   " + Qt.formatDateTime(shell.now, "ddd d MMM") + " 10:48"
-        horizontalMargin: 8.75
-        verticalPadding: 8.75
-      }
-    }
-  }
-
   function findByProperty(item, name) {
     if (!item) return null
     if (item[name] !== undefined && item.hasOwnProperty && item.hasOwnProperty(name)) return item
@@ -310,80 +363,128 @@ ShellRoot {
     return null
   }
 
-  function save(item, name) {
-    // Twice the on-screen size, for sharp images on any display.
-    item.grabToImage(function(result) { result.saveToFile(shell.outDir + "/" + name) },
-      Qt.size(item.width * 2, item.height * 2))
+  function findAll(item, test, out) {
+    out = out || []
+    if (!item) return out
+    if (test(item)) out.push(item)
+    var kids = item.data || item.children || []
+    for (var i = 0; i < kids.length; i++) findAll(kids[i], test, out)
+    return out
   }
 
-  Timer {
-    interval: 700
-    running: true
-    repeat: true
-    property int phase: 0
-    onTriggered: {
-      phase++
-      var popup = shell.findByProperty(panel, "cardOrigin")
-      // The popup's card: the bordered surface its content sits in.
-      var cardItem = popup ? popup.contentItem[0] : null
-      while (cardItem && cardItem.borderSpec === undefined) cardItem = cardItem.parent
-      if (phase === 1) panel.open()
-      // Waits for the popup to map and lay out before grabbing it.
-      if ((phase === 3 || phase === 6) && (!cardItem || cardItem.height < 100)) {
-        phase--
-        return
-      }
-      if (phase === 3) shell.save(cardItem, "panel-full.png")
-      if (phase === 4) {
+  // The panel's popup, and the bordered card inside it.
+  function popup() { return shell.findByProperty(panel, "cardOrigin") }
+  function cardItem() {
+    var p = shell.popup()
+    var c = p ? p.contentItem[0] : null
+    while (c && c.borderSpec === undefined) c = c.parent
+    return c
+  }
+
+  // The moment shown holds still: the clocks that would move it to the
+  // real time are stopped, and the widget is handed the fictional calendar.
+  function setUp() {
+    var clocks = shell.findAll(widget, function(o) { return o.precision !== undefined && o.date !== undefined })
+      .concat(shell.findAll(panel, function(o) { return o.precision !== undefined && o.date !== undefined }))
+    for (var i = 0; i < clocks.length; i++) clocks[i].enabled = false
+    widget.displayDate = shell.now
+    widget.events = shell.sampleEvents
+    widget.byDay = Cal.indexByDay(shell.sampleEvents)
+    widget.calendars = shell.sampleCalendars
+    widget.loaded = true
+    // Steps aside from the keyboard, as a waiting panel does: the render
+    // must never take focus from the real desktop.
+    shell.popup().yielding = true
+  }
+
+  // Grabs come out at the window's device scale, so as sharp as the screen.
+  function grab(item, name, next) {
+    item.grabToImage(function(result) {
+      result.saveToFile(shell.outDir + "/" + name + ".png")
+      next()
+    })
+  }
+
+  function event(title) {
+    for (var i = 0; i < shell.sampleEvents.length; i++)
+      if (shell.sampleEvents[i].title === title) return shell.sampleEvents[i]
+    return null
+  }
+
+  function fillQuickAdd() {
+    form.titleInput = "Team offsite"
+    form.dayInput = "fri"
+    form.untilInput = "sun"
+    form.startInput = "10:00"
+    form.endInput = "16:00"
+    form.calendarKey = "hey:1"
+    // Where?, as typed, with the places it would offer. Suggestions are
+    // switched off first and the list is filled by hand, so the render
+    // never asks a places service and shows made-up places only.
+    form.placeSuggestions = false
+    form.locationInput = "harbour"
+    var places = shell.findByProperty(form, "sessionToken")
+    places.googleKey = ""
+    places.active = true
+    places.results = [
+      { title: "Harbour House", detail: "12 Quay Street, Portsmouth", value: "Harbour House, 12 Quay Street, Portsmouth" },
+      { title: "Harbour Hall", detail: "3 Dock Road, Portsmouth", value: "Harbour Hall, 3 Dock Road, Portsmouth" },
+      { title: "Harbour Café", detail: "7 Pier Lane, Southsea", value: "Harbour Café, 7 Pier Lane, Southsea" }
+    ]
+    form.placeCursor = 0
+  }
+
+  // One shot at a time: set it up, let it settle, capture, move on.
+  property int shot: -1
+  function nextShot() {
+    shot++
+    if (shot >= shots.length) { panel.close(); Qt.quit(); return }
+    var name = shots[shot]
+    cardWindow.visible = name === "quick-add"
+    if (name === "quick-add") {
+      panel.close()
+      form.reset()
+      Qt.callLater(shell.fillQuickAdd)
+    } else {
+      panel.closeSettings()
+      panel.composing = false
+      // Opening reads the real date; the moment shown is set after it.
+      if (!panel.opened) panel.open()
+      panel.today = shell.now
+      panel.goToToday()
+      if (name === "settings") {
         // The feed list is the sample's, never this machine's.
         var settingsView = shell.findByProperty(panel, "feedContext")
         settingsView.loadsFeeds = false
         settingsView.feeds = shell.sampleFeeds
         panel.openSettings()
+      } else if (name === "edit") {
+        panel.editEvent(shell.event("Design review: onboarding"))
       }
-      if (phase === 6) shell.save(cardItem, "settings-full.png")
-      if (phase === 7) {
-        panel.closeSettings()
-        var review = null
-        for (var i = 0; i < shell.sampleEvents.length; i++)
-          if (shell.sampleEvents[i].title === "Design review: onboarding") review = shell.sampleEvents[i]
-        panel.editEvent(review)
-      }
-      if (phase === 9) shell.save(cardItem, "edit-full.png")
-      if (phase === 10) {
-        panel.close()
-        cardWindow.visible = true
-        form.reset()
-      }
-      if (phase === 11) {
-        form.titleInput = "Team offsite"
-        form.dayInput = "fri"
-        form.untilInput = "sun"
-        form.startInput = "10:00"
-        form.endInput = "16:00"
-        form.calendarKey = "hey:1"
-        // Where?, as typed, with the places it would offer. Suggestions are
-        // switched off first and the list is filled by hand, so the render
-        // never asks a places service and shows made-up places only.
-        form.placeSuggestions = false
-        form.locationInput = "harbour"
-        var places = shell.findByProperty(form, "sessionToken")
-        places.googleKey = ""
-        places.active = true
-        places.results = [
-          { title: "Harbour House", detail: "Kaistraße 12, Hamburg, Germany", value: "Harbour House, Kaistraße 12, Hamburg, Germany" },
-          { title: "Harbour Hall", detail: "Hafenweg 3, Hamburg, Germany", value: "Harbour Hall, Hafenweg 3, Hamburg, Germany" },
-          { title: "Harbour Café", detail: "Am Kai 7, Kiel, Germany", value: "Harbour Café, Am Kai 7, Kiel, Germany" }
-        ]
-        form.placeCursor = 0
-      }
-      if (phase === 12) shell.save(card, "quick-add.png")
-      if (phase === 13) {
-        cardWindow.visible = false
-        labelWindow.visible = true
-      }
-      if (phase === 14) shell.save(labelBox, "bar.png")
-      if (phase === 15) Qt.quit()
     }
+    settle.start()
   }
+
+  function capture() {
+    var name = shots[shot]
+    if (name === "quick-add") { shell.grab(card, "quick-add", shell.nextShot); return }
+    var c = shell.cardItem()
+    if (!c || c.height < 100) { settle.start(); return }
+    if (name !== "desktop") { shell.grab(c, name, shell.nextShot); return }
+    // The desktop and the card are separate windows: grab both and log
+    // where the card and the widget sit on the desktop, for
+    // render-preview.py to stack.
+    var origin = desktopContent.mapToGlobal(0, 0)
+    var g = c.mapToGlobal(0, 0)
+    var w = widget.mapToGlobal(0, 0)
+    console.log("OMACAL-GEOMETRY " + JSON.stringify({
+      card: { x: g.x - origin.x, y: g.y - origin.y, width: c.width, height: c.height },
+      widget: { x: w.x - origin.x, y: w.y - origin.y, width: widget.width, height: widget.height },
+      desktop: { width: desktop.width, height: desktop.height }, bar: { height: barStrip.height }
+    }))
+    shell.grab(desktopContent, "desktop", function() { shell.grab(c, "desktop-card", shell.nextShot) })
+  }
+
+  Timer { id: settle; interval: 900; onTriggered: shell.capture() }
+  Timer { interval: 1200; running: true; onTriggered: { shell.setUp(); shell.nextShot() } }
 }

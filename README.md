@@ -86,8 +86,8 @@ updating as before: the plugin id is still `crmne.omacal`.
 
 ![The bar, naming the next event](screenshots/bar.png)
 
-The screenshots are the real plugin with a made-up calendar
-(`tools/render-screenshots`).
+The screenshots and `preview.png` are the real plugin with a made-up
+calendar, in the stock Ristretto theme (`tools/render-preview.py`).
 
 ## Requirements
 
