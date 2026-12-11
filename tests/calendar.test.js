@@ -285,6 +285,19 @@ test("long titles are cut to fit the bar", function() {
   assert.ok(Hey.barEventLabel(e, e.startMs - 60000, true).indexOf("…") !== -1)
 })
 
+test("right-to-left titles are isolated and cut at a word in the bar", function() {
+  var e = timed(1, "⏰ ישיבת צוות: סקירה 3 (Quarterly Review) עד 18:00", 2026, 9, 28, 13, 0, 30)
+  assert.strictEqual(Hey.barEventLabel(e, e.startMs - 60000, true),
+    "\u2068⏰ ישיבת צוות: סקירה 3…\u2069 · in 1m")
+  var whole = timed(2, "⏰ ישיבת צוות: סקירת רבעון 3 (Quarterly Review)", 2026, 9, 28, 13, 0, 30)
+  assert.strictEqual(Hey.barEventLabel(whole, whole.startMs - 60000, true, true),
+    "\u2068⏰ ישיבת צוות: סקירת רבעון 3…\u2069")
+  var short = timed(3, "פגישה עם דנה", 2026, 9, 28, 13, 0, 30)
+  assert.strictEqual(Hey.barEventLabel(short, short.startMs - 60000, true, true), "\u2068פגישה עם דנה\u2069")
+  var ltr = timed(4, "Team sync", 2026, 9, 28, 13, 0, 30)
+  assert.strictEqual(Hey.barEventLabel(ltr, ltr.startMs - 60000, true), "Team sync · in 1m")
+})
+
 // ---- Standard shapes any backend prints
 
 test("time tracks are read from the standard shape", function() {

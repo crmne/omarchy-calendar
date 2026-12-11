@@ -966,10 +966,33 @@ function dayWord(key, todayKey) {
 
 var barTitleLimit = 28
 
+// Hebrew, Arabic, Syriac, Thaana, N'Ko and the other right-to-left scripts,
+// with their presentation forms.
+var RTL_TEXT = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/
+
+// A right-to-left title sits in a line the bar lays out left to right, next
+// to "· in 12m" and the clock. Left alone, the bidi algorithm reads the whole
+// line as one left-to-right paragraph: a number or Latin word at the end of a
+// Hebrew title jumps to the far side of it, and "(Quar…" trails off on the
+// wrong end. A first-strong isolate (FSI … PDI) lays the title out in its own
+// direction and keeps it from reordering what is around it. A cut title stops
+// at a word, since half a Latin word inside right-to-left text reads as noise.
+function barTitle(title) {
+  var rtl = RTL_TEXT.test(title)
+  if (title.length > barTitleLimit) {
+    var cut = title.substr(0, barTitleLimit - 1)
+    if (rtl && /\S/.test(title.charAt(cut.length))) {
+      var space = cut.search(/\s\S*$/)
+      if (space >= barTitleLimit / 2) cut = cut.substr(0, space)
+    }
+    title = cut.replace(/\s+$/, "") + "…"
+  }
+  return rtl ? "\u2068" + title + "\u2069" : title
+}
+
 function barEventLabel(event, nowMs, hour24, titleOnly) {
   if (!event) return ""
-  var title = String(event.title || "")
-  if (title.length > barTitleLimit) title = title.substr(0, barTitleLimit - 1).replace(/\s+$/, "") + "…"
+  var title = barTitle(String(event.title || ""))
   if (titleOnly) return title
   var when = barWhen(event, nowMs, hour24)
   return when === "" ? title : title + " · " + when
