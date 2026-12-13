@@ -20,6 +20,7 @@ var info = {
     // Google pushes changes only to a public web address, so it is polled.
     watch: false,
     timeTracking: false,
+    circle: false,
     dayLink: true,
     // An edit can leave an event with no reminders.
     clearsReminders: true

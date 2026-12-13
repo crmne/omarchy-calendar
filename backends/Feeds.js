@@ -20,6 +20,7 @@ var info = {
     delete: false,
     watch: false,
     timeTracking: false,
+    circle: false,
     dayLink: false
   }
 }

@@ -121,6 +121,18 @@ test("past the limit, the last chip is +N for the rest", function() {
   assert.strictEqual(chips[2].count, 3)
 })
 
+test("a day's circled event is its first circled one, or none", function() {
+  var events = [
+    timed(1, "A", 2026, 9, 28, 9, 0, 30),
+    timed(2, "B", 2026, 9, 28, 10, 0, 30, { circled: true, color: "gold" }),
+    timed(3, "C", 2026, 9, 28, 11, 0, 30, { circled: true, color: "red" })
+  ]
+  assert.strictEqual(Hey.firstCircledEvent(events).title, "B")
+  assert.strictEqual(Hey.firstCircledEvent(events.slice(0, 1)), null)
+  assert.strictEqual(Hey.firstCircledEvent(null), null)
+  assert.strictEqual(Hey.firstCircledEvent(undefined), null)
+})
+
 // ---- Parsing
 
 test("week output: failures are null, not empty", function() {
@@ -169,6 +181,12 @@ test("a reminder names a meeting link's host where a collapsed toast shows it", 
   assert.deepStrictEqual(lines.slice(2), ["Work", "Room 1"])
   e = Hey.normalizeEvent({ id: 9, title: "Sync", starts_at: "2026-09-29T09:30:00Z", calendar: "Work", url: "https://app.hey.com/e/9" })
   assert.strictEqual(Hey.notifyCommand(e, e.startMs - 15 * 60000, true, "").environment.OMACAL_BODY.split("\n")[1], "Work")
+})
+
+test("an event is circled only when its service says so", function() {
+  assert.strictEqual(timed(1, "A", 2026, 9, 28, 9, 0, 30, { circled: true }).circled, true)
+  assert.strictEqual(timed(1, "A", 2026, 9, 28, 9, 0, 30).circled, false)
+  assert.strictEqual(timed(1, "A", 2026, 9, 28, 9, 0, 30, { circled: "yes" }).circled, false)
 })
 
 test("hidden calendars are matched by name, case-insensitively", function() {
@@ -432,6 +450,11 @@ test("new events carry literal text and validated times", function() {
   assert.strictEqual(r.timeZone, "Europe/Berlin")
 })
 
+test("a circled new event carries its circle, an uncircled one does not", function() {
+  assert.strictEqual(build({ title: "Big day", date: "2026-09-28", allDay: true, circled: true }).request.circled, true)
+  assert.strictEqual(build({ title: "Quiet day", date: "2026-09-28", allDay: true }).request.circled, false)
+})
+
 test("an end before the start is the next morning", function() {
   assert.strictEqual(build({ title: "Party", date: "2026-09-28", startTime: "22:00", endTime: "1:00" }).request.endDate, "2026-09-29")
 })
@@ -609,6 +632,22 @@ test("the edit form opens on the event as it is, and saving it unchanged sends n
 test("an edit requests only what changed", function() {
   var e = timed(41, "Palestra", 2026, 9, 30, 18, 30, 90, { location: "Evo", calendar_id: 7, reminder_leads: [1800] })
   assert.deepStrictEqual(edit(e, { title: "Gym" }).request.changes, { title: "Gym" })
+})
+
+test("circling changes an event only where the service offers a circle", function() {
+  var e = timed(41, "Palestra", 2026, 9, 30, 18, 30, 90)
+  var before = Hey.eventFormValues(e, "Europe/Berlin")
+  assert.strictEqual(before.circled, false)
+  var on = Object.assign({}, before, { circled: true })
+  assert.deepStrictEqual(Hey.editRequest(e, before, on, "all", true, { canCircle: true }).request.changes, { circled: true })
+  assert.ok(Hey.editRequest(e, before, on, "all", true).error, "no circle offered, no circle sent")
+  var circled = timed(41, "Palestra", 2026, 9, 30, 18, 30, 90, { circled: true })
+  var opened = Hey.eventFormValues(circled, "Europe/Berlin")
+  assert.strictEqual(opened.circled, true)
+  assert.ok(Hey.editRequest(circled, opened, opened, "all", true, { canCircle: true }).unchanged)
+  assert.deepStrictEqual(
+    Hey.editRequest(circled, opened, Object.assign({}, opened, { circled: false }), "all", true, { canCircle: true }).request.changes,
+    { circled: false })
 })
 
 test("a new time carries its date and zone", function() {

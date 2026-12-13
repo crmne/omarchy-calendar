@@ -34,7 +34,8 @@ import "Calendar.js" as Cal
 // keys pick. Up and Down nudge a time by a quarter hour and the day by one
 // (Shift: a week); in a zone they pick among the matches. From any field,
 // Alt+Left/Right switches calendar, Alt+Up/Down the reminder, Alt+A
-// toggles all day and Alt+Z the zones. Enter creates, Escape cancels. A
+// toggles all day, Alt+C circles the event (HEY only) and Alt+Z the zones.
+// Enter creates, Escape cancels. A
 // hint line says what the keys do where the focus is.
 Item {
   id: root
@@ -87,6 +88,9 @@ Item {
   property string calendarKey: ""
   property bool allDay: false
   property string remind: "30m"
+  // HEY's circle, offered on a HEY calendar only.
+  property bool circled: false
+  readonly property bool canCircle: Cal.splitCalendarKey(root.calendarKey).source === "hey"
 
   // This machine's IANA zone and every zone it knows, read once by
   // zonesProcess. The screenshot harness sets them and turns loading off.
@@ -130,6 +134,7 @@ Item {
   // What the keys do where the focus is, one line under the form.
   readonly property string keyHint: {
     if (calendarRow.activeFocus) return "←→ calendar · Tab next · Enter " + root.verb + " · Esc cancel"
+    if (circleRow.activeFocus) return "Space circle event · Tab next · Enter " + root.verb + " · Esc cancel"
     if (remindRow.activeFocus) return "←→ reminder · Tab next · Enter " + root.verb + " · Esc cancel"
     if (scopeRow.activeFocus) return "←→ this day or every day · Tab next · Enter save · Esc cancel"
     if (allDayRow.activeFocus) return "Space all day · Tab next · Enter " + root.verb + " · Esc cancel"
@@ -140,7 +145,7 @@ Item {
     if (locationField.activeFocus && places.results.length > 0)
       return "↑↓ pick a place · Enter take it · Esc hide · Tab next"
     if (startField.activeFocus || endField.activeFocus) return "↑↓ 15 min · Tab next · Alt+←→ calendar · Enter " + root.verb
-    return "Tab next field · Alt+←→ calendar · Alt+↑↓ reminder · Alt+A all day · Alt+Z zones · Enter " + root.verb
+    return "Tab next field · Alt+←→ calendar · Alt+↑↓ reminder · Alt+A all day · Alt+C circle · Alt+Z zones · Enter " + root.verb
   }
 
   // What the typed days resolve to, so "fri" is never a guess: the day, or
@@ -194,6 +199,7 @@ Item {
     endZone.reset()
     root.showZones = false
     root.allDay = false
+    root.circled = false
     root.remind = "30m"
     root.localError = ""
     root.calendarKey = pickCalendar(root.defaultCalendarKey)
@@ -214,6 +220,7 @@ Item {
     dateField.text = dayText(values.date)
     untilField.text = values.spanDays > 0 ? untilText(Cal.addDays(values.date, values.spanDays)) : ""
     root.allDay = values.allDay
+    root.circled = values.circled === true
     startField.text = values.allDay ? Cal.suggestedStart(values.date, new Date()) : values.startTime
     endField.text = values.allDay ? "" : values.endTime
     root.remind = values.remind
@@ -274,6 +281,7 @@ Item {
       calendarKey: root.calendarKey,
       location: locationField.text,
       remind: root.remind,
+      circled: root.canCircle && root.circled,
       spanDays: root.spanDays,
       scope: root.scope,
       localZone: root.localZone
@@ -286,6 +294,7 @@ Item {
     if (!root.allDay) order.push(startField, endField)
     if (!root.allDay && root.showZones) order.push(startZone, endZone)
     order.push(locationField, remindRow)
+    if (root.canCircle) order.push(circleRow)
     if (root.repeating) order.push(scopeRow)
     return order
   }
@@ -372,6 +381,7 @@ Item {
     else if (alt && key === Qt.Key_Up) stepReminder(-1)
     else if (alt && key === Qt.Key_Down) stepReminder(1)
     else if (alt && key === Qt.Key_A) root.allDay = !root.allDay
+    else if (alt && key === Qt.Key_C && root.canCircle) root.circled = !root.circled
     else if (alt && key === Qt.Key_Z && !root.allDay) toggleZones()
     else if (item === calendarRow && (left || key === Qt.Key_Up)) stepCalendar(-1)
     else if (item === calendarRow && (right || key === Qt.Key_Down)) stepCalendar(1)
@@ -379,6 +389,7 @@ Item {
     else if (item === remindRow && left) stepReminder(-1)
     else if (item === remindRow && right) stepReminder(1)
     else if (item === allDayRow && (key === Qt.Key_Space || left || right)) root.allDay = !root.allDay
+    else if (item === circleRow && (key === Qt.Key_Space || left || right)) root.circled = !root.circled
     else if (item === dateField && key === Qt.Key_Up) stepDay(shift ? -7 : -1)
     else if (item === dateField && key === Qt.Key_Down) stepDay(shift ? 7 : 1)
     else if (item === untilField && key === Qt.Key_Up) stepUntil(shift ? -7 : -1)
@@ -896,6 +907,41 @@ Item {
         fontFamily: root.fontFamily
         fontSize: Style.font.bodySmall
         onChanged: function(value) { root.remind = value }
+      }
+    }
+
+    Row {
+      id: circleRow
+      visible: root.canCircle
+      spacing: Style.space(10)
+      Keys.onPressed: function(event) { root.handleKey(event, circleRow) }
+
+      Text {
+        anchors.verticalCenter: parent.verticalCenter
+        text: "CIRCLE"
+        color: Qt.darker(root.foreground, 1.5)
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.bodySmall
+        font.letterSpacing: 1
+      }
+
+      Item {
+        width: circleButton.implicitWidth
+        height: circleButton.implicitHeight
+
+        Button {
+          id: circleButton
+          anchors.fill: parent
+          hasCursor: circleRow.activeFocus
+          text: "Circle event"
+          iconText: root.circled ? "󰄵" : "󰄱"
+          bordered: true
+          selected: root.circled
+          foreground: root.foreground
+          accent: root.accent
+          fontFamily: root.fontFamily
+          onClicked: root.circled = !root.circled
+        }
       }
     }
 

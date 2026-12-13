@@ -115,7 +115,7 @@ Item {
         return
       }
       var key = next.read.key
-      send("GET", next.read.path, null, null, function(status, body, link) {
+      send("GET", next.read.path, next.read.accept ? { "Accept": next.read.accept } : null, null, function(status, body, link) {
         root.progress.answers[key] = Api.answer(status, body, link)
         advance()
       })
