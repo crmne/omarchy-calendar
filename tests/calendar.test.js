@@ -110,6 +110,19 @@ test("chips group a day by color with counts, in the day's order", function() {
   assert.deepStrictEqual(chips.map(function(c) { return c.color + ":" + c.count }), ["blue:2", "red:1"])
 })
 
+test("a selected day number keeps the full ink, even outside this month", function() {
+  var inks = { today: "today-ink", full: "full-ink", weekend: "weekend-ink", outside: "outside-ink" }
+  // A day in the previous or next month, selected: not dimmed.
+  assert.strictEqual(Hey.dayNumberInk({ today: false, selected: true, inMonth: false, weekend: true }, inks), "full-ink")
+  // Today wins over the selection, and keeps its own mark.
+  assert.strictEqual(Hey.dayNumberInk({ today: true, selected: true, inMonth: true, weekend: false }, inks), "today-ink")
+  // Unselected days are as they were.
+  assert.strictEqual(Hey.dayNumberInk({ today: false, selected: false, inMonth: true, weekend: true }, inks), "weekend-ink")
+  assert.strictEqual(Hey.dayNumberInk({ today: false, selected: false, inMonth: true, weekend: false }, inks), "full-ink")
+  assert.strictEqual(Hey.dayNumberInk({ today: false, selected: false, inMonth: false, weekend: false }, inks), "outside-ink")
+  assert.strictEqual(Hey.dayNumberInk(null, inks), "")
+})
+
 test("past the limit, the last chip is +N for the rest", function() {
   var colors = ["blue", "red", "gold", "teal", "green"]
   var events = colors.map(function(color, i) {
