@@ -916,9 +916,11 @@ Panel {
                         text: modelData.day
                         color: modelData.today
                           ? Cal.calendarInk
-                          : (modelData.inMonth
-                            ? (modelData.weekend ? Qt.darker(root.contentForeground, 1.45) : root.contentForeground)
-                            : Qt.darker(root.contentForeground, 2.2))
+                          : (dayCell.selected
+                            ? root.contentForeground
+                            : (modelData.inMonth
+                              ? (modelData.weekend ? Qt.darker(root.contentForeground, 1.45) : root.contentForeground)
+                              : Qt.darker(root.contentForeground, 2.2)))
                         font.family: root.contentFontFamily
                         font.pixelSize: Style.font.body
                         font.bold: modelData.today
