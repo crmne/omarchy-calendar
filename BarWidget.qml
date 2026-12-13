@@ -431,7 +431,8 @@ BarWidget {
     var source = sourceOf(event)
     if (!source || !source.ready) return refuseWrite("Calendar for Omarchy is not reading that event's calendar right now.")
     var checked = Cal.editRequest(event, before, form, form.scope, true,
-      { service: source.name, clearsReminders: source.capabilities.clearsReminders === true })
+      { service: source.name, clearsReminders: source.capabilities.clearsReminders === true,
+        canCircle: source.capabilities.circle === true })
     if (checked.error) return refuseWrite(checked.error)
     if (checked.unchanged) {
       root.writeError = ""

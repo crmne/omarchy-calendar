@@ -40,8 +40,12 @@ function run(job, record = event(), options = {}) {
       if (url === '/calendars.json') json = { calendars: [{ calendar: { id: 7, owned: true, kind: 'normal' } }] }
       else if (url === '/identity.json') json = { time_zone: 'Europe/Berlin' }
       else if (url.startsWith('/calendar/days/')) json = { recordings: { [eventType]: [record] } }
+      else if (url.endsWith('/edit')) json = null
       else json = { [eventType]: [record], [countdownType]: options.countdown ? [options.countdown] : [] }
-      const answer = options.answer ? options.answer(url, json) : { status: 200, json, next: '' }
+      const answer = options.answer ? options.answer(url, json)
+        : url.endsWith('/edit')
+          ? { status: 200, json: null, next: '', text: '<input type="hidden" name="calendar_event[highlight_id]" value="' + (options.highlightId === undefined ? '987654' : options.highlightId) + '">' }
+          : { status: 200, json, next: '' }
       state.answers[key] = answer
     } else {
       return Object.assign(next, { reads, form: next.write ? new URLSearchParams(next.write.body) : null })
@@ -105,6 +109,36 @@ test('title edits keep both stored times and their zones', () => {
   assert.equal(field(r, 'ends_at_time_zone_name'), 'Europe/Berlin')
   assert.ok(r.reads.some(url => url.includes('starts_on=2027-12-30')), 'read the known event day beyond the old one-year limit')
 })
+test('a circled new event is highlighted, an uncircled one leaves it out', () => {
+  assert.equal(field(run(create({ circled: true })), 'highlighted'), '1')
+  assert.equal(field(run(create({ circled: true })), 'highlight_id'), '')
+  assert.equal(field(run(create()), 'highlighted'), null)
+})
+test('circling and uncircling a whole event send the change, other edits leave it out', () => {
+  const on = run(edit({ circled: true }))
+  assert.equal(field(on, 'highlighted'), '1')
+  assert.equal(field(on, 'highlight_id'), '')
+  assert.ok(!on.reads.some(url => url.endsWith('/edit')), 'circling needs no form read')
+  const record = event({ highlighted: true })
+  const off = run(edit({ circled: false }, record), record)
+  assert.equal(field(off, 'highlighted'), '0')
+  assert.equal(field(off, 'highlight_id'), '987654',
+    "uncircling destroys the highlight by the id HEY's edit form carries")
+  assert.ok(off.reads.some(url => url === '/calendar/events/41/edit'), 'the form was read for the id')
+  const titled = run(edit({ title: 'New title' }, record), record)
+  assert.equal(field(titled, 'highlighted'), null,
+    'left out, HEY keeps the circle the event already has')
+  assert.ok(!titled.reads.some(url => url.endsWith('/edit')), 'an unrelated edit reads no form')
+})
+test('uncircling refuses rather than silently keeping the circle when the form cannot be read', () => {
+  const record = event({ highlighted: true })
+  const r = run(edit({ circled: false }, record), record, { answer(url, json) {
+    if (url.endsWith('/edit')) return { status: 406, json: null, next: '', text: '' }
+    return { status: 200, json, next: '' }
+  } })
+  assert.match(r.error, /circle/)
+  assert.equal(r.write, undefined)
+})
 test('title edits preserve every existing reminder', () => {
   const r = run(edit({ title: 'New title' }))
   assert.deepEqual(r.form.getAll('timed_reminder_durations[]'), ['1800', '86400'])
@@ -164,6 +198,18 @@ test('an occurrence edit preserves repetition, notes, reminders and highlight', 
   assert.equal(field(r, 'highlighted'), '1')
   assert.deepEqual(r.form.getAll('timed_reminder_durations[]'), ['1800', '86400'])
 })
+test('one day of a series can be circled or uncircled on its own', () => {
+  const record = event({ recurring: true, recurrence_schedule: { preset: 'every_week' }, highlighted: true })
+  const off = edit({ circled: false }, record, 'one')
+  off.request.event.occurrenceId = '41_2027-12-31'
+  const offRun = run(off, record)
+  assert.equal(field(offRun, 'highlighted'), '0')
+  assert.equal(field(offRun, 'highlight_id'), '987654')
+  const plain = event({ recurring: true, recurrence_schedule: { preset: 'every_week' } })
+  const on = edit({ circled: true }, plain, 'one')
+  on.request.event.occurrenceId = '41_2027-12-31'
+  assert.equal(field(run(on, plain), 'highlighted'), '1')
+})
 test('countdowns are resent or the edit refuses to destroy them', () => {
   const countdown = { parent_id: 41, label: '2 days before', starts_at: '2027-12-29T00:00:00Z', ends_at: '2027-12-31T09:00:00Z' }
   let r = run(edit({ title: 'New title' }), event(), { countdown })
@@ -219,6 +265,8 @@ test('session parsing rejects cleartext remote servers and malformed tokens', ()
 })
 test('bad responses and denied moves are not reported as success', () => {
   assert.equal(Api.answer(200, 'not json', '').json, null)
+  assert.equal(Api.answer(200, '<html>form</html>', '').text, '<html>form</html>',
+    'the raw body is kept for the one HTML read')
   assert.equal(Api.answer(200, 'x'.repeat(Api.responseByteLimit + 1), '').json, null)
   assert.equal(Api.writeResult({ movedTo: '7' }, 200, '{"calendar":{"id":8}}').ok, false)
   for (const status of [0, 401, 403, 404, 422, 429, 500]) assert.equal(Api.writeResult({}, status, '{}').ok, false)

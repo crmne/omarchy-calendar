@@ -885,6 +885,10 @@ Panel {
                       readonly property var dayEvents: root.byDay[modelData.key] || []
                       readonly property var chips: Cal.dayChips(dayEvents, 3)
                       readonly property bool selected: modelData.key === root.selectedKey
+                      readonly property var circledEvent: Cal.firstCircledEvent(dayEvents)
+                      readonly property color circledStroke: circledEvent
+                        ? Qt.darker(Cal.calendarColor(circledEvent.color, Commons.Color.accent), 1.35)
+                        : Commons.Color.accent
 
                       width: root.cellWidth
                       height: root.cellHeight
@@ -894,6 +898,14 @@ Panel {
                       color: selected
                         ? Style.selectionFillFor(root.contentForeground, Commons.Color.accent)
                         : (cellMouse.containsMouse ? Style.hoverFillFor(root.contentForeground, Commons.Color.accent) : "transparent")
+
+                      // Behind the number and chips, so neither is crossed.
+                      CircledRing {
+                        visible: dayCell.circledEvent !== null
+                        anchors.fill: parent
+                        anchors.margins: -Style.space(8)
+                        strokeColor: dayCell.circledStroke
+                      }
 
                       // Today, the way HEY marks it: the number on HEY's warm
                       // orange, the same as the day view's heading.

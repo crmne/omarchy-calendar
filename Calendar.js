@@ -18,7 +18,7 @@
 //       a whole span, with repeating series given once, to be unrolled
 //     {"list": true, "first": KEY, "last": KEY, "error": true}
 //   where an event is { id, title, all_day, starts_at, ends_at (ISO 8601),
-//     calendar, color (a name or #hex), calendar_id, location, url,
+//     calendar, color (a name or #hex), calendar_id, location, url, circled,
 //     join_url, join_title, status, reminders: [ISO 8601...],
 //     reminder_leads: [seconds...], recurring, occurrence_id, parent_id,
 //     repeat_kind, repeat_description, editable }; only id, title and
@@ -184,6 +184,7 @@ function normalizeEvent(raw, source) {
     reminders: reminders,
     // How long before the start each reminder goes off, in seconds.
     reminderLeads: leads,
+    circled: raw.circled === true,
     repeatKind: boundedString(raw.repeat_kind, 32),
     repeatDescription: boundedString(raw.repeat_description, 256),
     // Whether the service lets you change it: an invitation you are a guest
@@ -859,6 +860,15 @@ function dayChips(dayEvents, limit) {
   return kept
 }
 
+// The first circled event of a day, or null: the month grid rings the
+// whole date in that event's color.
+function firstCircledEvent(dayEvents) {
+  var list = Array.isArray(dayEvents) ? dayEvents : []
+  for (var i = 0; i < list.length; i++)
+    if (list[i] && list[i].circled === true) return list[i]
+  return null
+}
+
 // ---------------------------------------------------------------------------
 // Now
 // ---------------------------------------------------------------------------
@@ -1494,7 +1504,7 @@ function zoneCity(name) {
 
 // Checks the new-event form and turns it into the request a backend's
 // writer takes: { title, date, allDay, startTime, endTime, endDate,
-// timeZone, endTimeZone, source, calendarId, location, remind }, times as
+// timeZone, endTimeZone, source, calendarId, location, remind, circled }, times as
 // HH:MM. The form names its calendar by key ("google:work@example.com");
 // the request carries the source and that service's own id for it.
 // A timed event must name its zone (the form passes this machine's unless
@@ -1520,7 +1530,8 @@ function validateEvent(form) {
   }
   var request = { title: title, date: f.date, allDay: f.allDay === true, startTime: "", endTime: "",
     endDate: f.date, timeZone: "", endTimeZone: "", source: source, calendarId: calendarId,
-    location: String(f.location || "").replace(/^\s+|\s+$/g, "").substr(0, 256), remind: "" }
+    location: String(f.location || "").replace(/^\s+|\s+$/g, "").substr(0, 256), remind: "",
+    circled: f.circled === true }
 
   // How many days after the start the end falls: the form's "until" day.
   // A timed event's end time is on that day, so it has to have one.
@@ -1580,7 +1591,7 @@ var reminderLeadChoices = { 600: "10m", 1800: "30m", 3600: "1h", 86400: "1d" }
 // is several or another lead), and how many days after the start it ends.
 function eventFormValues(event, localZone) {
   if (!event) return null
-  var values = { title: event.title, allDay: event.allDay, location: event.location,
+  var values = { title: event.title, allDay: event.allDay, location: event.location, circled: event.circled === true,
     calendarKey: event.calendarKey || "", calendarId: event.calendarId, timeZone: localZone || "", endTimeZone: "",
     startTime: "", endTime: "", date: "", spanDays: 0, remind: "" }
   if (event.allDay) {
@@ -1618,7 +1629,8 @@ function editsOneDay(event, occurrencesSupported) {
 // the service keeps the rest, the reminders included. `scope` is "one"
 // (this day of a series) or "all" (the whole event or series). `options`
 // says what the event's service can do: { service: its name, clearsReminders:
-// whether an edit can leave it with none }. Returns { error },
+// whether an edit can leave it with none, canCircle: whether the service
+// has a circle }. Returns { error },
 // { unchanged: true } or { request: { event, scope, changes } }.
 function editRequest(event, before, after, scope, occurrencesSupported, options) {
   var o = options || {}
@@ -1639,6 +1651,10 @@ function editRequest(event, before, after, scope, occurrencesSupported, options)
 
   if (now.title !== was.title) changes.title = now.title
   if (now.location !== was.location) changes.location = now.location
+  if (now.circled !== was.circled) {
+    if (!o.canCircle) return { error: service + " events cannot be circled here yet." }
+    changes.circled = now.circled
+  }
   if (now.source !== was.source && now.source !== "" && was.source !== "")
     return { error: "Calendar for Omarchy moves an event only between calendars of one service." }
   if (now.calendarId && String(now.calendarId) !== "0" && String(now.calendarId) !== String(was.calendarId))
@@ -1866,6 +1882,7 @@ if (typeof module !== "undefined") {
     relativeDayLabel: relativeDayLabel,
     calendarLabel: calendarLabel,
     calendarColor: calendarColor,
+    firstCircledEvent: firstCircledEvent,
     calendarPalette: calendarPalette,
     calendarInk: calendarInk,
     todayColor: todayColor,

@@ -41,6 +41,13 @@ updating as before: the plugin id is still `crmne.omacal`.
   every day of the series. Join
   and Open in HEY are at the top, for the meeting and for what the form
   does not cover: notes, guests and repeats.
+- **Circle a HEY event.** HEY's own circle, as on its website: the form's
+  **Circle event** toggle (`Alt+C`, HEY calendars only) circles a new or
+  existing event, and a circled event is ringed around its title in the
+  day view, in its calendar's color, as its whole date is ringed in the
+  month grid. For a repeating event the circle
+  follows the change's scope, this day or every day. Google and feeds
+  have no circle, so the toggle is not offered there.
 - **Quick add from anywhere.** **Alt+Shift+Space** opens the same form as a
   card in the middle of the screen, like OmaTasks' quick add. The shortcut
   is bound in Hyprland by the plugin, never over one that is already taken,
