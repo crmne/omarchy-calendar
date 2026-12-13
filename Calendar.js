@@ -859,6 +859,21 @@ function dayChips(dayEvents, limit) {
   return kept
 }
 
+// The ink of a month grid day number, from the colors the panel has
+// already derived from the theme: today's mark wins, then the selection,
+// which has to stay readable on a day outside this month, then the
+// out-of-month dim and the weekend one. `day` is { today, selected,
+// inMonth, weekend }; `inks` is { today, full, weekend, outside }.
+function dayNumberInk(day, inks) {
+  if (!day) return ""
+  var colors = inks || {}
+  if (day.today) return colors.today || ""
+  if (day.selected) return colors.full || ""
+  if (!day.inMonth) return colors.outside || ""
+  if (day.weekend) return colors.weekend || ""
+  return colors.full || ""
+}
+
 // ---------------------------------------------------------------------------
 // Now
 // ---------------------------------------------------------------------------
@@ -1821,6 +1836,7 @@ if (typeof module !== "undefined") {
     eventsForDay: eventsForDay,
     spanPosition: spanPosition,
     dayChips: dayChips,
+    dayNumberInk: dayNumberInk,
     hasEnded: hasEnded,
     isNow: isNow,
     isDeclined: isDeclined,

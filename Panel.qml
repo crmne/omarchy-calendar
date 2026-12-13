@@ -914,11 +914,17 @@ Panel {
                         // not, so a row reads as one line of dates.
                         y: Style.space(5)
                         text: modelData.day
-                        color: modelData.today
-                          ? Cal.calendarInk
-                          : (modelData.inMonth
-                            ? (modelData.weekend ? Qt.darker(root.contentForeground, 1.45) : root.contentForeground)
-                            : Qt.darker(root.contentForeground, 2.2))
+                        color: Cal.dayNumberInk({
+                          today: modelData.today,
+                          selected: dayCell.selected,
+                          inMonth: modelData.inMonth,
+                          weekend: modelData.weekend
+                        }, {
+                          today: Cal.calendarInk,
+                          full: root.contentForeground,
+                          weekend: Qt.darker(root.contentForeground, 1.45),
+                          outside: Qt.darker(root.contentForeground, 2.2)
+                        })
                         font.family: root.contentFontFamily
                         font.pixelSize: Style.font.body
                         font.bold: modelData.today
