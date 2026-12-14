@@ -40,6 +40,7 @@
       "liveSync": true,
       "timeFormat": "auto",
       "barBold": false,
+      "centerOnBar": true,
       "refreshIntervalSec": 300,
       "quickAddShortcut": "ALT + SHIFT + SPACE",
       "barEvent": "soon",
@@ -130,6 +131,13 @@
         "label": "Bold in the bar",
         "defaultValue": false,
         "description": "Sets the date, time and event in the bar in semibold. Horizontal bars only."
+      },
+      {
+        "key": "centerOnBar",
+        "type": "boolean",
+        "label": "Center popup on the bar",
+        "defaultValue": true,
+        "description": "Centers the calendar popup across the bar. Turn off to anchor it under the widget's bar icon."
       },
       {
         "key": "liveSync",

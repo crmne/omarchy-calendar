@@ -794,6 +794,25 @@ test("on/off settings read text as well, since omarchy bar set stores it", funct
   }
 })
 
+test("centerOnBar setting is declared in manifest and wired in Panel and SettingsView", function() {
+  var fs = require("fs")
+  var path = require("path")
+  var root = path.join(__dirname, "..")
+  var manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"))
+  assert.strictEqual(manifest.barWidget.defaults.centerOnBar, true)
+  var schemaEntry = manifest.barWidget.schema.find(function(s) { return s.key === "centerOnBar" })
+  assert.ok(schemaEntry, "centerOnBar schema entry missing")
+  assert.strictEqual(schemaEntry.type, "boolean")
+  assert.strictEqual(schemaEntry.defaultValue, true)
+
+  var panelQml = fs.readFileSync(path.join(root, "Panel.qml"), "utf8")
+  assert.ok(/centerOnBar:\s*root\.centerOnBar/.test(panelQml), "Panel.qml should bind KeyboardPanel.centerOnBar to root.centerOnBar")
+  assert.ok(!/centerOnBar:\s*true/.test(panelQml), "Panel.qml should not hardcode centerOnBar: true")
+
+  var settingsQml = fs.readFileSync(path.join(root, "SettingsView.qml"), "utf8")
+  assert.ok(settingsQml.indexOf('"centerOnBar"') >= 0, "SettingsView.qml should expose centerOnBar")
+})
+
 if (failures > 0) {
   console.error(failures + " failed [" + tz + "]")
   process.exit(1)
