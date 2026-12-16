@@ -41,6 +41,13 @@ updating as before: the plugin id is still `crmne.omacal`.
   every day of the series. Join
   and Open in HEY are at the top, for the meeting and for what the form
   does not cover: notes, guests and repeats.
+- **Circle a HEY event.** HEY's own circle, as on its website: the form's
+  **Circle event** toggle (`Alt+C`, HEY calendars only) circles a new or
+  existing event, and a circled event is ringed around its title in the
+  day view, in its calendar's color, as its whole date is ringed in the
+  month grid. For a repeating event the circle
+  follows the change's scope, this day or every day. Google and feeds
+  have no circle, so the toggle is not offered there.
 - **Quick add from anywhere.** **Alt+Shift+Space** opens the same form as a
   card in the middle of the screen, like OmaTasks' quick add. The shortcut
   is bound in Hyprland by the plugin, never over one that is already taken,
@@ -50,7 +57,8 @@ updating as before: the plugin id is still `crmne.omacal`.
 - **Notifications.** The reminders you set in HEY or Google arrive as desktop
   notifications, once each however many monitors you have, with a small
   calendar page in the event's calendar colour as the icon. Clicking one
-  opens the meeting link or the event.
+  opens the meeting link or the event for up to two minutes. Each widget
+  handles four reminders at a time and retries the rest for up to ten minutes.
 - **Several services at once.** HEY, Google Calendar and `.ics` feeds are
   read side by side, in one grid, one day view and one bar. New events go on
   any HEY or Google calendar; each edit and delete goes to the service the
@@ -145,7 +153,10 @@ gws auth login -s calendar
 
 Then turn on **Google Calendar** in the settings. It reads every calendar
 switched on in Google Calendar's own list, as the account gws is signed in
-to, and shows that account under the switch.
+to, and shows that account under the switch. On a machine where gws is not
+installed or was never signed in, Google stays silent: the switch says how to
+set it up, and the panel and bar show no error. So a `shell.json` shared
+between machines can turn Google on for all of them.
 
 - New events go on any Google calendar you can write to, with a reminder
   from the form and no invitations sent.
@@ -326,13 +337,14 @@ at once, so it can be edited there too, or set from a terminal with
 | --- | --- | --- |
 | `barEvent` | `soon` | `soon`: name an event in the bar from its earliest reminder until it ends. `name`: the same, but only the title. `time`: the same, but only when (`in 12m`). `next`: always name today's next event. `off`: the glyph only. |
 | `heyEnabled` | `true` | Read HEY. |
-| `googleEnabled` | `false` | Read and write Google Calendar through gws. |
+| `googleEnabled` | `false` | Read and write Google Calendar through gws. Silent on a machine where gws is not set up. |
 | `feedsEnabled` | `true` | Read the calendar feeds, when there are any. |
 | `notifications` | `true` | Show event reminders as notifications. |
 | `quickAddShortcut` | `ALT + SHIFT + SPACE` | Opens the quick-add card. Empty turns it off. |
 | `alertLeadMinutes` | `15` | How early the bar names an event that has no reminders, and what counts as "about to start". |
 | `timeFormat` | `auto` | `auto`, `12` or `24`. |
 | `barBold` | `false` | Set the date, time and event in the bar in semibold. Horizontal bars only. |
+| `centerOnBar` | `true` | Center the calendar popup across the bar. Set to `false` to anchor it under the widget's bar icon. |
 | `liveSync` | `true` | Keep a `hey watch` running for instant updates. |
 | `refreshIntervalSec` | `300` | Polling fallback, 30 to 3600. |
 | `hiddenCalendars` | `""` | Comma-separated calendars to leave out: keys such as `hey:7`, as the settings write them, or names, which hide that name on every service. |

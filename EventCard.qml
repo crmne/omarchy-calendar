@@ -5,7 +5,8 @@ import qs.Ui
 import "Calendar.js" as Cal
 
 // One event in the day view, drawn the way HEY draws it: a block in the
-// calendar's pastel with dark ink, the time small above a bold title.
+// calendar's pastel with dark ink, the time small above a bold title, a
+// circled event ringed around its title.
 // All-day events, and the middle days of something longer, are HEY's thin
 // pill instead, since there is no time to put above them.
 //
@@ -36,6 +37,7 @@ Item {
   readonly property bool past: Cal.hasEnded(event, nowMs)
   readonly property bool current: Cal.isNow(event, nowMs)
   readonly property bool declined: Cal.isDeclined(event)
+  readonly property bool circled: !!event && event.circled === true
   // Whether its service lets Calendar for Omarchy delete it: the host says (one-off
   // events only, since deleting by id would take a whole series).
   property bool deletable: false
@@ -94,6 +96,18 @@ Item {
       font.pixelSize: Style.font.body
       font.strikeout: root.declined
       elide: Text.ElideRight
+
+      // Behind the title, so the stroke circles the words rather than
+      // crossing them.
+      CircledRing {
+        z: -1
+        visible: root.circled && !root.confirming
+        x: -Style.space(12)
+        y: -Style.space(12)
+        width: Math.min(parent.implicitWidth, parent.width) + Style.space(24)
+        height: parent.height + Style.space(24)
+        strokeColor: Qt.darker(root.fill, 1.5)
+      }
     }
 
     Text {
@@ -153,6 +167,17 @@ Item {
       font.bold: true
       font.strikeout: root.declined
       elide: Text.ElideRight
+
+      // Behind the title, as above.
+      CircledRing {
+        z: -1
+        visible: root.circled && !root.confirming
+        x: -Style.space(12)
+        y: -Style.space(12)
+        width: Math.min(parent.implicitWidth, parent.width) + Style.space(24)
+        height: parent.height + Style.space(24)
+        strokeColor: Qt.darker(root.fill, 1.5)
+      }
     }
 
     Text {
@@ -184,6 +209,7 @@ Item {
         if (root.event.calendar !== "") lines.push(root.event.calendar)
         if (root.event.location !== "") lines.push(root.event.location)
         if (root.event.recurring) lines.push("Repeats")
+        if (root.circled) lines.push("Circled")
         lines.push("Click to edit")
         return lines.join("\n")
       }

@@ -110,6 +110,19 @@ test("chips group a day by color with counts, in the day's order", function() {
   assert.deepStrictEqual(chips.map(function(c) { return c.color + ":" + c.count }), ["blue:2", "red:1"])
 })
 
+test("a selected day number keeps the full ink, even outside this month", function() {
+  var inks = { today: "today-ink", full: "full-ink", weekend: "weekend-ink", outside: "outside-ink" }
+  // A day in the previous or next month, selected: not dimmed.
+  assert.strictEqual(Hey.dayNumberInk({ today: false, selected: true, inMonth: false, weekend: true }, inks), "full-ink")
+  // Today wins over the selection, and keeps its own mark.
+  assert.strictEqual(Hey.dayNumberInk({ today: true, selected: true, inMonth: true, weekend: false }, inks), "today-ink")
+  // Unselected days are as they were.
+  assert.strictEqual(Hey.dayNumberInk({ today: false, selected: false, inMonth: true, weekend: true }, inks), "weekend-ink")
+  assert.strictEqual(Hey.dayNumberInk({ today: false, selected: false, inMonth: true, weekend: false }, inks), "full-ink")
+  assert.strictEqual(Hey.dayNumberInk({ today: false, selected: false, inMonth: false, weekend: false }, inks), "outside-ink")
+  assert.strictEqual(Hey.dayNumberInk(null, inks), "")
+})
+
 test("past the limit, the last chip is +N for the rest", function() {
   var colors = ["blue", "red", "gold", "teal", "green"]
   var events = colors.map(function(color, i) {
@@ -119,6 +132,18 @@ test("past the limit, the last chip is +N for the rest", function() {
   assert.strictEqual(chips.length, 3)
   assert.strictEqual(chips[2].overflow, true)
   assert.strictEqual(chips[2].count, 3)
+})
+
+test("a day's circled event is its first circled one, or none", function() {
+  var events = [
+    timed(1, "A", 2026, 9, 28, 9, 0, 30),
+    timed(2, "B", 2026, 9, 28, 10, 0, 30, { circled: true, color: "gold" }),
+    timed(3, "C", 2026, 9, 28, 11, 0, 30, { circled: true, color: "red" })
+  ]
+  assert.strictEqual(Hey.firstCircledEvent(events).title, "B")
+  assert.strictEqual(Hey.firstCircledEvent(events.slice(0, 1)), null)
+  assert.strictEqual(Hey.firstCircledEvent(null), null)
+  assert.strictEqual(Hey.firstCircledEvent(undefined), null)
 })
 
 // ---- Parsing
@@ -169,6 +194,12 @@ test("a reminder names a meeting link's host where a collapsed toast shows it", 
   assert.deepStrictEqual(lines.slice(2), ["Work", "Room 1"])
   e = Hey.normalizeEvent({ id: 9, title: "Sync", starts_at: "2026-09-29T09:30:00Z", calendar: "Work", url: "https://app.hey.com/e/9" })
   assert.strictEqual(Hey.notifyCommand(e, e.startMs - 15 * 60000, true, "").environment.OMACAL_BODY.split("\n")[1], "Work")
+})
+
+test("an event is circled only when its service says so", function() {
+  assert.strictEqual(timed(1, "A", 2026, 9, 28, 9, 0, 30, { circled: true }).circled, true)
+  assert.strictEqual(timed(1, "A", 2026, 9, 28, 9, 0, 30).circled, false)
+  assert.strictEqual(timed(1, "A", 2026, 9, 28, 9, 0, 30, { circled: "yes" }).circled, false)
 })
 
 test("hidden calendars are matched by name, case-insensitively", function() {
@@ -285,6 +316,19 @@ test("long titles are cut to fit the bar", function() {
   assert.ok(Hey.barEventLabel(e, e.startMs - 60000, true).indexOf("…") !== -1)
 })
 
+test("right-to-left titles are isolated and cut at a word in the bar", function() {
+  var e = timed(1, "⏰ ישיבת צוות: סקירה 3 (Quarterly Review) עד 18:00", 2026, 9, 28, 13, 0, 30)
+  assert.strictEqual(Hey.barEventLabel(e, e.startMs - 60000, true),
+    "\u2068⏰ ישיבת צוות: סקירה 3…\u2069 · in 1m")
+  var whole = timed(2, "⏰ ישיבת צוות: סקירת רבעון 3 (Quarterly Review)", 2026, 9, 28, 13, 0, 30)
+  assert.strictEqual(Hey.barEventLabel(whole, whole.startMs - 60000, true, true),
+    "\u2068⏰ ישיבת צוות: סקירת רבעון 3…\u2069")
+  var short = timed(3, "פגישה עם דנה", 2026, 9, 28, 13, 0, 30)
+  assert.strictEqual(Hey.barEventLabel(short, short.startMs - 60000, true, true), "\u2068פגישה עם דנה\u2069")
+  var ltr = timed(4, "Team sync", 2026, 9, 28, 13, 0, 30)
+  assert.strictEqual(Hey.barEventLabel(ltr, ltr.startMs - 60000, true), "Team sync · in 1m")
+})
+
 // ---- Standard shapes any backend prints
 
 test("time tracks are read from the standard shape", function() {
@@ -312,7 +356,27 @@ test("the HEY backend probes its CLI and says why it cannot run", function() {
   assert.strictEqual(Backend.writeResult(124, "").message, "HEY took too long to answer.")
 })
 
+test("Adlam titles isolate numbers", function() {
+  assert.ok(Hey.barEventLabel({title: "𞤀𞤢 3"}, 0, true, true).startsWith("\u2068"))
+})
+
 // ---- Reminders
+test("a burst uses a bounded pool and leaves excess reminders pending", function() {
+  var code = require("fs").readFileSync(require.resolve("../BarWidget.qml"), "utf8")
+  var check = code.slice(code.indexOf("function checkReminders()"), code.indexOf("// ---- Writes"))
+  var pool = Array.from({length: 4}, () => ({running: false}))
+  var now = Date.now()
+  var events = Array.from({length: 50}, (_, i) => ({key: String(i + 1), startMs: now, endMs: now + 60000, title: "Test", reminders: [now]}))
+  var root = {notificationsEnabled:true, loaded:true, events:events, startedAt:now, shownReminders:{}}
+  var run = new Function("root","Cal","sourceOf","notifyA","notifyB","notifyC","notifyD", check + "\ncheckReminders()")
+  run(root, Hey, () => null, ...pool)
+  assert.strictEqual(Object.keys(root.shownReminders).length, 4)
+  run(root, Hey, () => null, ...pool)
+  assert.strictEqual(Object.keys(root.shownReminders).length, 4)
+  pool[0].running = false
+  run(root, Hey, () => null, ...pool)
+  assert.strictEqual(Object.keys(root.shownReminders).length, 5)
+})
 
 test("due reminders fire once, and never for what came due before start", function() {
   var now = Date.UTC(2026, 8, 28, 10, 30)
@@ -430,6 +494,11 @@ test("new events carry literal text and validated times", function() {
   assert.strictEqual(r.location, "Café Luna")
   assert.strictEqual(r.remind, "30m")
   assert.strictEqual(r.timeZone, "Europe/Berlin")
+})
+
+test("a circled new event carries its circle, an uncircled one does not", function() {
+  assert.strictEqual(build({ title: "Big day", date: "2026-09-28", allDay: true, circled: true }).request.circled, true)
+  assert.strictEqual(build({ title: "Quiet day", date: "2026-09-28", allDay: true }).request.circled, false)
 })
 
 test("an end before the start is the next morning", function() {
@@ -609,6 +678,22 @@ test("the edit form opens on the event as it is, and saving it unchanged sends n
 test("an edit requests only what changed", function() {
   var e = timed(41, "Palestra", 2026, 9, 30, 18, 30, 90, { location: "Evo", calendar_id: 7, reminder_leads: [1800] })
   assert.deepStrictEqual(edit(e, { title: "Gym" }).request.changes, { title: "Gym" })
+})
+
+test("circling changes an event only where the service offers a circle", function() {
+  var e = timed(41, "Palestra", 2026, 9, 30, 18, 30, 90)
+  var before = Hey.eventFormValues(e, "Europe/Berlin")
+  assert.strictEqual(before.circled, false)
+  var on = Object.assign({}, before, { circled: true })
+  assert.deepStrictEqual(Hey.editRequest(e, before, on, "all", true, { canCircle: true }).request.changes, { circled: true })
+  assert.ok(Hey.editRequest(e, before, on, "all", true).error, "no circle offered, no circle sent")
+  var circled = timed(41, "Palestra", 2026, 9, 30, 18, 30, 90, { circled: true })
+  var opened = Hey.eventFormValues(circled, "Europe/Berlin")
+  assert.strictEqual(opened.circled, true)
+  assert.ok(Hey.editRequest(circled, opened, opened, "all", true, { canCircle: true }).unchanged)
+  assert.deepStrictEqual(
+    Hey.editRequest(circled, opened, Object.assign({}, opened, { circled: false }), "all", true, { canCircle: true }).request.changes,
+    { circled: false })
 })
 
 test("a new time carries its date and zone", function() {
@@ -792,6 +877,25 @@ test("on/off settings read text as well, since omarchy bar set stores it", funct
     assert.strictEqual(Hey.settingOn(odd, true), true, String(odd))
     assert.strictEqual(Hey.settingOn(odd, false), false, String(odd))
   }
+})
+
+test("centerOnBar setting is declared in manifest and wired in Panel and SettingsView", function() {
+  var fs = require("fs")
+  var path = require("path")
+  var root = path.join(__dirname, "..")
+  var manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"))
+  assert.strictEqual(manifest.barWidget.defaults.centerOnBar, true)
+  var schemaEntry = manifest.barWidget.schema.find(function(s) { return s.key === "centerOnBar" })
+  assert.ok(schemaEntry, "centerOnBar schema entry missing")
+  assert.strictEqual(schemaEntry.type, "boolean")
+  assert.strictEqual(schemaEntry.defaultValue, true)
+
+  var panelQml = fs.readFileSync(path.join(root, "Panel.qml"), "utf8")
+  assert.ok(/centerOnBar:\s*root\.centerOnBar/.test(panelQml), "Panel.qml should bind KeyboardPanel.centerOnBar to root.centerOnBar")
+  assert.ok(!/centerOnBar:\s*true/.test(panelQml), "Panel.qml should not hardcode centerOnBar: true")
+
+  var settingsQml = fs.readFileSync(path.join(root, "SettingsView.qml"), "utf8")
+  assert.ok(settingsQml.indexOf('"centerOnBar"') >= 0, "SettingsView.qml should expose centerOnBar")
 })
 
 if (failures > 0) {

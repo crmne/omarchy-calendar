@@ -29,6 +29,8 @@ var info = {
     watch: true,
     // HEY's own stopwatch, filed on the calendar.
     timeTracking: true,
+    // HEY's own circle, which no other service has.
+    circle: true,
     // Every day has a page in HEY's web app.
     dayLink: true
   }
@@ -119,6 +121,8 @@ var eventProjection = "map({"
   + " recurring: (((.recurrence_schedule // {}) | length) > 0 or .parent_id != null),"
   + " title: (.title // .summary // \"(untitled)\"),"
   + " all_day: (.all_day // false),"
+  // HEY calls it highlighted, and leaves it out unless circled.
+  + " circled: (.highlighted // false),"
   + " starts_at: (.starts_at // \"\"),"
   + " ends_at: (.ends_at // \"\"),"
   + " location: (.location // \"\"),"

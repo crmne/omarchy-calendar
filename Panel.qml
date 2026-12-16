@@ -73,6 +73,7 @@ Panel {
   // convention. Clicking the grid's "W" heading writes the choice back to
   // shell.json.
   readonly property int weekStart: Model.normalizedWeekStart(setting("weekStartDay", null), Qt.locale().firstDayOfWeek)
+  readonly property bool centerOnBar: Cal.settingOn(setting("centerOnBar", true), true)
   // The interface is English throughout, so day names are not taken from the
   // system locale. Where the week starts still is: that is a regional
   // convention rather than a translation, and it stays overridable above.
@@ -450,7 +451,7 @@ Panel {
     owner: root.barIdentity
     bar: root.bar
     open: root.opened
-    centerOnBar: true
+    centerOnBar: root.centerOnBar
     focusTarget: keyCatcher
     contentWidth: panel.fittedContentWidth(Style.space(560))
     contentHeight: panel.fittedContentHeight(calendarColumn.implicitHeight)
@@ -885,6 +886,10 @@ Panel {
                       readonly property var dayEvents: root.byDay[modelData.key] || []
                       readonly property var chips: Cal.dayChips(dayEvents, 3)
                       readonly property bool selected: modelData.key === root.selectedKey
+                      readonly property var circledEvent: Cal.firstCircledEvent(dayEvents)
+                      readonly property color circledStroke: circledEvent
+                        ? Qt.darker(Cal.calendarColor(circledEvent.color, Commons.Color.accent), 1.35)
+                        : Commons.Color.accent
 
                       width: root.cellWidth
                       height: root.cellHeight
@@ -894,6 +899,14 @@ Panel {
                       color: selected
                         ? Style.selectionFillFor(root.contentForeground, Commons.Color.accent)
                         : (cellMouse.containsMouse ? Style.hoverFillFor(root.contentForeground, Commons.Color.accent) : "transparent")
+
+                      // Behind the number and chips, so neither is crossed.
+                      CircledRing {
+                        visible: dayCell.circledEvent !== null
+                        anchors.fill: parent
+                        anchors.margins: -Style.space(8)
+                        strokeColor: dayCell.circledStroke
+                      }
 
                       // Today, the way HEY marks it: the number on HEY's warm
                       // orange, the same as the day view's heading.
@@ -914,11 +927,17 @@ Panel {
                         // not, so a row reads as one line of dates.
                         y: Style.space(5)
                         text: modelData.day
-                        color: modelData.today
-                          ? Cal.calendarInk
-                          : (modelData.inMonth
-                            ? (modelData.weekend ? Qt.darker(root.contentForeground, 1.45) : root.contentForeground)
-                            : Qt.darker(root.contentForeground, 2.2))
+                        color: Cal.dayNumberInk({
+                          today: modelData.today,
+                          selected: dayCell.selected,
+                          inMonth: modelData.inMonth,
+                          weekend: modelData.weekend
+                        }, {
+                          today: Cal.calendarInk,
+                          full: root.contentForeground,
+                          weekend: Qt.darker(root.contentForeground, 1.45),
+                          outside: Qt.darker(root.contentForeground, 2.2)
+                        })
                         font.family: root.contentFontFamily
                         font.pixelSize: Style.font.body
                         font.bold: modelData.today

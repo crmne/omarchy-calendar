@@ -20,7 +20,7 @@ done
 # installed shell. Machines without Quickshell and Omarchy, like CI, skip it.
 shell_dir=${OMARCHY_PATH:-/usr/share/omarchy}/shell
 if command -v quickshell >/dev/null && [ -d "$shell_dir/Ui" ]; then
-  work=$(mktemp -d /tmp/omacal-label-weight.XXXXXX)
+  work=$(mktemp -d "${TMPDIR:-/tmp}"/omacal-label-weight.XXXXXX)
   trap 'rm -rf -- "$work"' EXIT
   ln -s "$shell_dir/Commons" "$work/Commons"
   ln -s "$shell_dir/Ui" "$work/Ui"

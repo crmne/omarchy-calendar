@@ -56,7 +56,7 @@ Item {
     for (var i = 0; i < root.sources.length; i++) {
       var source = root.sources[i]
       if (source.ready) lists.push({ name: source.name, calendars: source.calendars })
-      else if (source.enabled && source.checked && source.error !== "" && !source.missing) errors.push(source.error)
+      else if (source.enabled && source.checked && source.error !== "" && !source.missing && !source.quiet) errors.push(source.error)
     }
     root.calendars = Cal.writableCalendars(Cal.mergeCalendars(lists))
     if (root.calendars.length === 0 && errors.length > 0 && !root.busy) root.error = errors.join(" ")

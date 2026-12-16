@@ -138,7 +138,7 @@ BarWidget {
     root.sourcesRevision
     var names = []
     for (var i = 0; i < root.sources.length; i++)
-      if (root.sources[i].enabled && !root.sources[i].missing) names.push(root.sources[i].name)
+      if (root.sources[i].enabled && !root.sources[i].missing && !root.sources[i].quiet) names.push(root.sources[i].name)
     return names.length > 0 ? names.join(", ") : heySource.name
   }
   readonly property var capabilities: {
@@ -272,8 +272,9 @@ BarWidget {
       all = all.concat(source.mergedEvents())
       if (source.ready) lists.push({ name: source.name, calendars: source.calendars })
     }
-    // A source with nothing set up (no feeds) has nothing to say, and HEY,
-    // on by default, says its CLI is missing only when nothing else answers.
+    // A source with nothing set up (no feeds, Google with no gws sign-in on
+    // this machine) has nothing to say, and HEY, on by default, says its CLI
+    // is missing only when nothing else answers.
     var speaking = []
     for (var k = 0; k < root.sources.length; k++) {
       var s = root.sources[k]
@@ -332,14 +333,19 @@ BarWidget {
     if (due.length === 0) return
     var shown = {}
     for (var key in root.shownReminders) shown[key] = root.shownReminders[key]
-    for (var i = 0; i < due.length; i++) {
+    // Only claim reminders for free slots. The next check retries the rest
+    // within the existing ten-minute grace period.
+    var slots = [notifyA, notifyB, notifyC, notifyD].filter(function(p) { return !p.running })
+    for (var i = 0; i < due.length && slots.length; i++) {
+      if (shown[due[i].key]) continue
+      var notifyProcess = slots.shift()
       shown[due[i].key] = now
       var source = sourceOf(due[i].event)
       var reminder = Cal.notifyCommand(due[i].event, now, root.hour24,
         source ? source.dayUrl(Cal.eventDayKeys(due[i].event)[0] || "") : "", due[i].remindMs)
       notifyProcess.command = reminder.command
       notifyProcess.environment = reminder.environment
-      notifyProcess.startDetached()
+      notifyProcess.running = true
     }
     // Forgets what is long past, so the set does not grow for as long as the
     // shell runs.
@@ -431,7 +437,8 @@ BarWidget {
     var source = sourceOf(event)
     if (!source || !source.ready) return refuseWrite("Calendar for Omarchy is not reading that event's calendar right now.")
     var checked = Cal.editRequest(event, before, form, form.scope, true,
-      { service: source.name, clearsReminders: source.capabilities.clearsReminders === true })
+      { service: source.name, clearsReminders: source.capabilities.clearsReminders === true,
+        canCircle: source.capabilities.circle === true })
     if (checked.error) return refuseWrite(checked.error)
     if (checked.unchanged) {
       root.writeError = ""
@@ -625,14 +632,11 @@ BarWidget {
     onTriggered: root.checkReminders()
   }
 
-  // Never run itself: each reminder starts a detached copy, which outlives
-  // this widget and carries the event's text in its environment, not its
-  // arguments (see notifyCommand). execDetached takes only arguments.
-  Process {
-    id: notifyProcess
-    running: false
-    command: []
-  }
+  // Owned by the widget so rebuilding the bar cannot leak detached helpers.
+  Process { id: notifyA }
+  Process { id: notifyB }
+  Process { id: notifyC }
+  Process { id: notifyD }
 
   Process {
     id: timeTrackProcess

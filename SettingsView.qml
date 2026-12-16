@@ -499,6 +499,16 @@ FocusScope {
       onClicked: root.save("barBold", !checked)
     }
 
+    Toggle {
+      width: parent.width
+      label: "Center popup on the bar"
+      description: "Centers the calendar popup across the bar instead of anchoring under the icon."
+      checked: Cal.settingOn(root.value("centerOnBar", true), true)
+      foreground: root.foreground
+      fontFamily: root.fontFamily
+      onClicked: root.save("centerOnBar", !checked)
+    }
+
     // ---- Switches
     Toggle {
       width: parent.width

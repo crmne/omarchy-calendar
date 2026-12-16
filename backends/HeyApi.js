@@ -194,10 +194,11 @@ function noticeSeconds(notice) {
 // ---------------------------------------------------------------------------
 
 // The answer the shell put away for a GET, asking for it when it has not.
-// An answer is { status, json, next } (next: the page after, from Link).
-function read(state, key, path) {
+// An answer is { status, json, next, text } (next: the page after, from
+// Link; text: the raw body, for the one read that is HTML, not JSON).
+function read(state, key, path, accept) {
   var answer = state.answers ? state.answers[key] : undefined
-  if (answer === undefined) throw new Need({ read: { key: key, path: path } })
+  if (answer === undefined) throw new Need({ read: { key: key, path: path, accept: accept || "" } })
   return answer
 }
 
@@ -553,10 +554,27 @@ function setCountdown(form, countdown) {
   form.set("countdown_interval_duration_unit", String(countdown.unit))
 }
 
-function setHighlighted(form, highlighted) {
+function setHighlighted(form, highlighted, highlightId) {
   if (highlighted === undefined) return
   form.set("calendar_event[highlighted]", highlighted ? "1" : "0")
-  form.set("calendar_event[highlight_id]", "")
+  // Uncircling destroys the highlight by this id; an empty one leaves
+  // the circle standing.
+  form.set("calendar_event[highlight_id]", highlightId || "")
+}
+
+// The highlight_id hidden in the event's HTML edit form, which no JSON
+// read serves. An event with no circle has no such field, and reads as
+// "" here.
+function highlightIdFromForm(state, eventId) {
+  var key = "highlight-form:" + eventId
+  var answer = read(state, key, "/calendar/events/" + eventId + "/edit", "text/html")
+  if (answer.status < 200 || answer.status >= 300)
+    refuse("Calendar for Omarchy could not read back the event's circle, and saving would not remove it. Edit it in HEY.")
+  var body = text(answer.text)
+  var match = /highlight_id"?\s*[^>]*value\s*=\s*"([^"]*)"/.exec(body)
+    || /value\s*=\s*"([^"]*)"[^>]*highlight_id/.exec(body)
+    || /highlight_id[^>]*value\s*=\s*([0-9]+)/.exec(body)
+  return match ? match[1] : ""
 }
 
 // p: { title?, calendarId?, schedule, reminders, content, countdown, highlighted? }
@@ -573,7 +591,7 @@ function updateForm(p) {
   }
   if (p.calendarId !== undefined) form.set("calendar_event[calendar_id]", p.calendarId)
   setContent(form, p.content)
-  setHighlighted(form, p.highlighted)
+  setHighlighted(form, p.highlighted, p.highlightId)
   setCountdown(form, p.countdown)
   setTimeZones(form, s.zone, s.endZone)
   setReminders(form, s.allDay, p.reminders)
@@ -643,6 +661,7 @@ function planCreate(state, request) {
   form.set("calendar_event[starts_at]", schedule.startsAt)
   form.set("calendar_event[ends_at]", schedule.endsAt)
   setContent(form, { notes: "", location: text(r.location), link: "", entryId: "" })
+  setHighlighted(form, r.circled === true ? true : undefined)
   if (schedule.allDay) {
     form.set("calendar_event[all_day]", "1")
     setReminders(form, true, reminders)
@@ -688,6 +707,7 @@ function editFlags(changes) {
   var flags = {}
   if (c.title !== undefined) flags.title = text(c.title)
   if (c.location !== undefined) flags.location = text(c.location)
+  if (c.circled !== undefined) flags.circled = c.circled === true
   if (c.calendarId) flags.calendarId = String(Math.round(Number(c.calendarId)))
   if (c.remind) {
     var seconds = noticeSeconds(c.remind)
@@ -776,9 +796,11 @@ function planEditEvent(state, target, flags, calendarHint, dateHint) {
   var reminders = flags.reminders !== undefined ? flags.reminders : remindersOf(event)
   var countdown = countdownEnding(state, event, allCalendarIds(state, calendarHint))
   var title = flags.title !== undefined ? flags.title : text(event.title)
+  var highlightId = flags.circled === false ? highlightIdFromForm(state, target.id) : ""
   var form = updateForm({
     title: title !== "" ? title : undefined,
     calendarId: flags.calendarId,
+    highlighted: flags.circled, highlightId: highlightId,
     schedule: schedule, reminders: reminders, content: contentOf(flags, event), countdown: countdown
   })
   return { method: "PATCH", path: "/calendar/events/" + target.id + ".json", form: form.pairs(),
@@ -872,11 +894,14 @@ function planEditOccurrence(state, target, flags) {
   }
 
   var title = flags.title !== undefined ? flags.title : text(event.title)
+  // An occurrence write replaces the circle, so it is always sent.
+  var highlighted = flags.circled !== undefined ? flags.circled : !!event.highlighted
+  var highlightId = flags.circled === false ? highlightIdFromForm(state, target.id) : ""
   var form = updateForm({
     title: title !== "" ? title : undefined,
     calendarId: flags.calendarId,
     schedule: schedule, reminders: reminders, content: contentOf(flags, event), countdown: countdown,
-    highlighted: !!event.highlighted
+    highlighted: highlighted, highlightId: highlightId
   })
   form.set("apply_to_future", "0")
   // Without a repeat, HEY reads a write to one day as "stop repeating".
@@ -979,7 +1004,8 @@ function answer(status, body, link) {
       json = null
     }
   }
-  return { status: Number(status) || 0, json: json, next: nextPage(link) }
+  return { status: Number(status) || 0, json: json, next: nextPage(link),
+    text: raw.length <= responseByteLimit ? raw : "" }
 }
 
 function failure(status, json, during) {

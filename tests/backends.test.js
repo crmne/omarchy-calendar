@@ -65,7 +65,7 @@ test('the process the shell starts for the watch is hey itself, so stopping it s
 })
 
 test('a week is projected before it reaches the disk', () => {
-  const answer = JSON.stringify({ ok: true, data: [{ id: 1, title: 'Standup', starts_at: '2026-09-28T09:00:00Z', ends_at: '2026-09-28T09:15:00Z',
+  const answer = JSON.stringify({ ok: true, data: [{ id: 1, title: 'Standup', highlighted: true, starts_at: '2026-09-28T09:00:00Z', ends_at: '2026-09-28T09:15:00Z',
     calendar: { id: 7, name: 'Work' }, notes: privateText, guests: [privateText] }] })
   const tools = {
     hey: "#!/bin/bash\ncase \"$3\" in 2026-10-05) echo '{\"ok\":false}';; 2026-10-12) exit 1;; 2026-10-19) echo 'not json';; *) cat <<'EOF'\n" + answer + '\nEOF\n;; esac\n',
@@ -81,6 +81,7 @@ test('a week is projected before it reaches the disk', () => {
     const lines = run.stdout.trim().split('\n').map(line => JSON.parse(line))
     assert.equal(lines[0].week, '2026-09-28')
     assert.equal(lines[0].events[0].title, 'Standup')
+    assert.equal(lines[0].events[0].circled, true, "HEY's highlighted reaches the shell as circled")
     assert.equal(lines[0].events[0].calendar, 'Work')
     assert.deepEqual(lines.slice(1), weeks.slice(1).map(week => ({ week, error: true })))
     assert.ok(!run.stdout.includes(privateText))
@@ -89,6 +90,12 @@ test('a week is projected before it reaches the disk', () => {
     assert.ok(written.includes('Standup'))
     assert.ok(!written.includes(privateText))
   })
+})
+
+test('only HEY offers a circle', () => {
+  assert.equal(Hey.info.capabilities.circle, true)
+  assert.equal(Google.info.capabilities.circle, false)
+  assert.equal(Feeds.info.capabilities.circle, false)
 })
 
 test('Google writes carry what was typed on stdin, never in the command', () => {
@@ -119,6 +126,10 @@ test('Google answers are read as what they are', () => {
   const missing = Google.probe('{"ok":false,"error":"gws is not installed.","missing":true}')
   assert.equal(missing.mode, '')
   assert.equal(missing.missing, true)
+  assert.equal(missing.quiet, false)
+  const unset = Google.probe('{"ok":false,"error":"gws is not signed in to Google.","missing":false,"quiet":true}')
+  assert.equal(unset.quiet, true)
+  assert.ok(unset.error, 'the setup hint stays for the settings switch')
   assert.ok(Google.probe('Traceback (most recent call last)').error)
   assert.deepEqual(Google.writeResult(0, '{"ok":true,"message":"Event created"}'), { ok: true, message: 'Event created' })
   assert.equal(Google.writeResult(1, '{"ok":false,"error":"This event has guests."}').message, 'This event has guests.')
