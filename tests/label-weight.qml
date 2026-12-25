@@ -12,8 +12,11 @@ ShellRoot {
 
   property int failures: 0
 
+  // Omarchy's own font is monospaced, and its semibold is exactly as wide as
+  // its regular, so only a proportional one shows whether the button follows.
   property Item button: WidgetButton {
     text: "Wed 18 Nov 10:48"
+    fontFamily: "sans-serif"
   }
 
   property LabelWeight labelWeight: LabelWeight {
