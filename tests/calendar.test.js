@@ -356,6 +356,12 @@ test("the HEY backend probes its CLI and says why it cannot run", function() {
   assert.strictEqual(Backend.writeResult(124, "").message, "HEY took too long to answer.")
 })
 
+test("a title is never cut through the middle of an emoji", function() {
+  var start = "Quarterly planning meeting"
+  assert.strictEqual(start.length, 26)
+  assert.strictEqual(Hey.barEventLabel({title: start + "🎉 with everyone"}, 0, true, true), start + "…")
+})
+
 test("Adlam titles isolate numbers", function() {
   assert.ok(Hey.barEventLabel({title: "𞤀𞤢 3"}, 0, true, true).startsWith("\u2068"))
 })
